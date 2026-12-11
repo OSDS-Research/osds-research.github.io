@@ -16,7 +16,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=directional-floor" />
+  <link rel="stylesheet" href="styles.css?v=floor-scores" />
 </head>
 <body>
   <div class="canyon-bar" aria-hidden="true"></div>
@@ -535,16 +535,19 @@
 
             <div class="canvas-panel floor-results">
               <div class="canvas-panel-head">
+                <span>Worst-axis scores $Z_{\text{YH}}$</span>
+              </div>
+              <div class="floor-overview" aria-label="Worst-axis score by update">
+                <span><span class="legend-item"><span class="legend-swatch floor-exact"></span>Exact YHO</span><output id="floor-overview-exact" aria-label="Exact YHO floor"></output></span>
+                <span><span class="legend-item"><span class="legend-swatch floor-fast"></span>Fast YHO</span><output id="floor-overview-fast" aria-label="Fast YHO floor"></output></span>
+                <span><span class="legend-item"><span class="legend-swatch floor-muon"></span>Exact Muon</span><output id="floor-overview-muon" aria-label="Exact Muon floor"></output></span>
+                <span><span class="legend-item"><span class="legend-swatch floor-sgd"></span>Normalized SGD</span><output id="floor-overview-sgd" aria-label="Normalized SGD floor"></output></span>
+              </div>
+              <div class="canvas-panel-head">
                 <span>Relative descent by output angle</span>
                 <span class="canvas-panel-sub">Dots mark the worst axes</span>
               </div>
               <canvas id="floor-canvas" width="720" height="300" aria-label="Relative descent by angle. Worst axes and floors are listed in the table below."></canvas>
-              <div class="legend-row">
-                <span class="legend-item"><span class="legend-swatch floor-exact"></span>Exact YHO</span>
-                <span class="legend-item"><span class="legend-swatch floor-fast"></span>Fast YHO</span>
-                <span class="legend-item"><span class="legend-swatch floor-muon"></span>Exact Muon</span>
-                <span class="legend-item"><span class="legend-swatch floor-sgd"></span>Normalized SGD</span>
-              </div>
               <label class="control-item floor-inspector" for="inspect-angle">
                 <span class="control-head"><span>Inspect an output axis</span><output class="control-val" id="angle-readout" for="inspect-angle">90&deg;</output></span>
                 <input type="range" id="inspect-angle" min="0" max="180" step="0.1" value="90">
@@ -844,6 +847,6 @@ optimizer.<span class="fn">step</span>()</pre>
   </footer>
 
   <script src="svalley3d.js"></script>
-  <script src="app.js?v=directional-floor"></script>
+  <script src="app.js?v=floor-scores"></script>
 </body>
 </html>

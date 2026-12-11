@@ -908,6 +908,9 @@
       get("plane-readout").textContent = reversal ? "Appendix B.4 · δ = 0" : settings(generation);
       get("score-readout").textContent = reversal ? "Appendix B.4 · δ = 0" : settings(scoring);
       results = solveSystem();
+      results.scores.forEach((score) => {
+        get("floor-overview-" + score.key).value = score.floor.toFixed(4);
+      });
       const [, fast, muon] = results.scores;
       const diff = fast.floor - muon.floor;
       get("floor-summary").textContent = Math.abs(diff) <= 1e-9
