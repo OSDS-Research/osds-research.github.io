@@ -119,17 +119,6 @@
     return matMul2(matMul2(Q, D), matT2(Q));
   }
 
-  // Exact Z_YH(U) = min eigenvalue of T^{-1/2} sym(U G^T) T^{-1/2}
-  function computeZYH(U, G, T) {
-    const M = sym2(matMul2(U, matT2(G)));
-    const { l1: m1, l2: m2 } = eigSym2(M);
-    if (m2 < -1e-10) return 0;
-    const TinvHalf = symFunc2(T, (lam) => (lam > 1e-14 ? 1 / Math.sqrt(lam) : 0));
-    const W = sym2(matMul2(matMul2(TinvHalf, M), TinvHalf));
-    const { l2: zMin } = eigSym2(W);
-    return Math.max(0, zMin);
-  }
-
   /* ========================================================================
      LAB 1: Two-Sample Valley & Rotating Singular Basis (Propositions 1 & 2)
      Exact 2x2 dynamics: W = [[u, v], [z, 0]], L(W) = 0.5*kappa*(u^2+v^2) + b*z
@@ -683,455 +672,325 @@
      LAB 2: Exact 2x2 Sylvester Solver & Control Plane (Theorem 1 & Fig. 2)
      ======================================================================== */
   function initSylvesterLab() {
-    const polarCanvas = document.getElementById("polar-canvas");
-    const planeCanvas = document.getElementById("plane-canvas");
-    if (!polarCanvas || !planeCanvas) return;
+    const get = (id) => document.getElementById(id);
+    const chart = get("floor-canvas");
+    const plane = get("plane-canvas");
+    if (!chart || !plane) return;
 
-    const slAniso = document.getElementById("sl-aniso");
-    const slRot = document.getElementById("sl-rot");
-    const slSRatio = document.getElementById("sl-sratio");
-    const valAniso = document.getElementById("val-aniso");
-    const valRot = document.getElementById("val-rot");
-    const valSRatio = document.getElementById("val-sratio");
-    const presetBtns = document.querySelectorAll("[data-sylv-preset]");
-
-    const state = {
-      oneMinusEps: 0.95, // x in [0, 1] -> epsilon = 1 - x
-      delta: 0.0,        // >= 0
-      aniso: 12.0,       // lambda1 / lambda2 of Sigma_x
-      rotDeg: 28,        // rotation of Sigma_x eigenbasis
-      sRatio: 6.0,       // s1 / s2 of gradient G
-      reversalMode: false,
+    const generation = { eps: 0.05, delta: 0 };
+    const scoring = { eps: 0.05, delta: 0 };
+    const controls = {
+      aniso: get("sl-aniso"), rotation: get("sl-rot"), singularRatio: get("sl-sratio"),
     };
+    const generationInputs = { eps: get("gen-eps"), delta: get("gen-delta") };
+    const scoringInputs = { eps: get("score-eps"), delta: get("score-delta") };
+    const copy = get("match-score");
+    const presetButtons = document.querySelectorAll("[data-sylv-preset]");
+    const inspector = get("inspect-angle");
+    const methods = [
+      { key: "exact", label: "Exact YHO", color: COLORS.exactYho, dash: [] },
+      { key: "fast", label: "Fast YHO", color: COLORS.fastYho, dash: [7, 3] },
+      { key: "muon", label: "Exact Muon", color: COLORS.muon, dash: [3, 3] },
+      { key: "sgd", label: "Normalized SGD", color: COLORS.sgd, dash: [10, 3, 2, 3] },
+    ];
+    const presets = {
+      aniso: [0.05, 0], muon: [1, 0], sgd: [1, 50], posdelta: [0.35, 0.4],
+    };
+    const planeSize = { width: 440, height: 175, left: 40, top: 15, plotWidth: 379, plotHeight: 127 };
+    const deltaMax = 50;
+    const deltaMid = 0.65;
+    const deltaSpan = deltaMax / (deltaMax + deltaMid);
+    let reversal = false;
+    let selectedAngle = 90;
+    let results;
 
-    // Map delta <-> y in [0, 1] smoothly (0 = bottom, infinity = top)
-    const DELTA_MID = 0.65;
-    function deltaToY(d) {
-      return d / (d + DELTA_MID);
+    function inputMoment() {
+      const radians = Number(controls.rotation.value) * Math.PI / 180;
+      const c = Math.cos(radians), s = Math.sin(radians);
+      const basis = [[c, -s], [s, c]];
+      return matMul2(matMul2(basis, [[Number(controls.aniso.value), 0], [0, 1]]), matT2(basis));
     }
-    function yToDelta(y) {
-      if (y <= 0.015) return 0;
-      if (y >= 0.985) return 50.0;
-      return (DELTA_MID * y) / (1 - y);
+
+    function inverseMetric(moment, eps) {
+      const metric = scale2(moment, (1 - eps) / frob2(moment));
+      metric[0][0] += eps / Math.SQRT2;
+      metric[1][1] += eps / Math.SQRT2;
+      return inv2(metric);
+    }
+
+    function reference(G, inverse, delta) {
+      const M = matMul2(G, inverse);
+      const C = sym2(matMul2(M, matT2(G)));
+      const F = symFunc2(C, (value) => 1 / Math.sqrt(value + delta * delta));
+      const V = matMul2(F, M);
+      return { V, T: sym2(matMul2(V, matT2(G))) };
+    }
+
+    function response(matrix, degrees) {
+      const radians = degrees * Math.PI / 180;
+      const x = Math.cos(radians), y = Math.sin(radians);
+      return x * (matrix[0][0] * x + matrix[0][1] * y) + y * (matrix[1][0] * x + matrix[1][1] * y);
     }
 
     function solveSystem() {
-      let G, SigmaInv, delta;
-      if (state.reversalMode) {
-        // Exact full-rank square reversal from Appendix B.4:
-        // G = S = diag(16, 1), T = [[32, 4], [4, 2]], Sigma^{-1} = S^{-1} T^2 S^{-1}
-        G = [
-          [16, 0],
-          [0, 1],
-        ];
-        const Tmat = [
-          [32, 4],
-          [4, 2],
-        ];
-        const Sinv = [
-          [1 / 16, 0],
-          [0, 1],
-        ];
-        SigmaInv = matMul2(matMul2(Sinv, matMul2(Tmat, Tmat)), Sinv);
-        delta = 0.0;
-      } else {
-        G = [
-          [state.sRatio, 0],
-          [0, 1],
-        ];
-        const eps = Math.max(1e-4, 1 - state.oneMinusEps);
-        const a = (state.rotDeg * Math.PI) / 180;
-        const c = Math.cos(a), s = Math.sin(a);
-        const R = [
-          [c, -s],
-          [s, c],
-        ];
-        const lam1 = state.aniso;
-        const lam2 = 1.0;
-        const Sx = matMul2(
-          matMul2(R, [
-            [lam1, 0],
-            [0, lam2],
-          ]),
-          matT2(R)
-        );
-        const fSx = frob2(Sx);
-        const w1 = 1 - eps;
-        const w2 = eps / Math.SQRT2;
-        const Sigma = [
-          [(w1 * Sx[0][0]) / fSx + w2, (w1 * Sx[0][1]) / fSx],
-          [(w1 * Sx[1][0]) / fSx, (w1 * Sx[1][1]) / fSx + w2],
-        ];
-        SigmaInv = inv2(Sigma);
-        delta = state.delta;
-      }
-
-      const C = sym2(matMul2(matMul2(G, SigmaInv), matT2(G)));
-      const { l1: c1, l2: c2, Q: Qc } = eigSym2(C);
-      const d2 = delta * delta;
-
-      // Template T_delta = C (C + delta^2 I)^{-1/2}
-      const T = matMul2(
-        matMul2(Qc, [
-          [c1 / Math.sqrt(c1 + d2), 0],
-          [0, c2 / Math.sqrt(c2 + d2)],
-        ]),
-        matT2(Qc)
-      );
-
-      // Shared reference V_delta = (C + delta^2 I)^{-1/2} G Sigma^{-1}
-      const CregInvHalf = matMul2(
-        matMul2(Qc, [
-          [1 / Math.sqrt(c1 + d2), 0],
-          [0, 1 / Math.sqrt(c2 + d2)],
-        ]),
-        matT2(Qc)
-      );
-      const Vdelta = matMul2(CregInvHalf, matMul2(G, SigmaInv));
-      const Ufast = scale2(Vdelta, 1 / frob2(Vdelta));
-
-      // Exact Sylvester solution: (YH + HY)/2 = T with H = GG^T = diag(s1^2, s2^2)
-      const h1 = G[0][0] * G[0][0];
-      const h2 = G[1][1] * G[1][1];
-      const Y = [
-        [T[0][0] / h1, (2 * T[0][1]) / (h1 + h2)],
-        [(2 * T[1][0]) / (h1 + h2), T[1][1] / h2],
-      ];
-      const YG = matMul2(Y, G);
-      const Uexact = scale2(YG, 1 / frob2(YG));
-
-      // Exact Muon & Normalized SGD
-      const Umuon = [
-        [1 / Math.SQRT2, 0],
-        [0, 1 / Math.SQRT2],
-      ];
-      const Usgd = scale2(G, 1 / frob2(G));
-
-      return {
-        G,
-        T,
-        Uexact,
-        Ufast,
-        Umuon,
-        Usgd,
-        zExact: computeZYH(Uexact, G, T),
-        zFast: computeZYH(Ufast, G, T),
-        zMuon: computeZYH(Umuon, G, T),
-        zSgd: computeZYH(Usgd, G, T),
+      const G = [[reversal ? 16 : Number(controls.singularRatio.value), 0], [0, 1]];
+      const moment = inputMoment();
+      // In the Appendix B.4 example, Sigma^{-1} = G^{-1} T_0^2 G^{-1}.
+      const exampleInverse = [[4.0625, 8.5], [8.5, 20]];
+      const generatingInverse = reversal ? exampleInverse : inverseMetric(moment, generation.eps);
+      const scoringInverse = reversal ? exampleInverse : inverseMetric(moment, scoring.eps);
+      const generating = reference(G, generatingInverse, reversal ? 0 : generation.delta);
+      const { T } = reference(G, scoringInverse, reversal ? 0 : scoring.delta);
+      const h1 = G[0][0] ** 2;
+      const template = generating.T;
+      const off = 2 * template[0][1] / (h1 + 1);
+      const Y = [[template[0][0] / h1, off], [off, template[1][1]]];
+      const unit = (U) => scale2(U, 1 / frob2(U));
+      const updates = {
+        exact: unit(matMul2(Y, G)), fast: unit(generating.V),
+        muon: unit([[1, 0], [0, 1]]), sgd: unit(G),
       };
+
+      const invRoot = symFunc2(T, (value) => 1 / Math.sqrt(value));
+      const scores = methods.map((method) => {
+        const M = sym2(matMul2(updates[method.key], matT2(G)));
+        const { l1, l2, Q } = eigSym2(matMul2(matMul2(invRoot, M), invRoot));
+        const equal = Math.abs(l1 - l2) <= 1e-9 * Math.max(1, Math.abs(l1));
+        const x = invRoot[0][0] * Q[0][1] + invRoot[0][1] * Q[1][1];
+        const y = invRoot[1][0] * Q[0][1] + invRoot[1][1] * Q[1][1];
+        const degrees = (Math.atan2(y, x) * 180 / Math.PI + 180) % 180;
+        return { ...method, M, floor: Math.max(0, l2), angle: equal ? null : degrees };
+      });
+      return { T, scores };
     }
 
-    function drawPolar(sol) {
-      const W = 540, H = 370;
-      const ctx = setupHiDPI(polarCanvas, W, H);
-      ctx.clearRect(0, 0, W, H);
+    function chartLayout() {
+      const width = Math.max(320, Math.round(chart.getBoundingClientRect().width || 720));
+      return { width, height: 260, left: 52, right: width - 18, top: 16, bottom: 220 };
+    }
 
-      const cx = W / 2 - 14;
-      const cy = H / 2 + 6;
-      const maxR = Math.min(W, H) * 0.35;
-
-      const N = 360;
-      const methods = [
-        { key: "sgd", U: sol.Usgd, col: COLORS.sgd, lw: 2.0, dash: [5, 3] },
-        { key: "muon", U: sol.Umuon, col: COLORS.muon, lw: 2.2, dash: [] },
-        { key: "fast", U: sol.Ufast, col: COLORS.fastYho, lw: 2.3, dash: [7, 3] },
-        { key: "exact", U: sol.Uexact, col: COLORS.exactYho, lw: 2.8, dash: [] },
-      ];
-
-      // Precompute angular ratio rho(phi) = (h^T U G^T h) / (h^T T h)
-      const curves = methods.map((m) => {
-        const M = sym2(matMul2(m.U, matT2(sol.G)));
-        const vals = new Float64Array(N);
-        let peak = 0;
-        for (let i = 0; i < N; i++) {
-          const phi = (i * 2 * Math.PI) / N;
-          const hx = Math.cos(phi), hy = Math.sin(phi);
-          const num = hx * (M[0][0] * hx + M[0][1] * hy) + hy * (M[1][0] * hx + M[1][1] * hy);
-          const den = hx * (sol.T[0][0] * hx + sol.T[0][1] * hy) + hy * (sol.T[1][0] * hx + sol.T[1][1] * hy);
-          const r = den > 1e-14 ? Math.max(0, num / den) : 0;
-          vals[i] = r;
-          if (r > peak) peak = r;
-        }
-        return { ...m, vals, peak };
-      });
-
-      const scaleMax = Math.max(...curves.map((c) => c.peak), sol.zExact * 1.15) * 1.08;
-
-      // Concentric reference rings
-      ctx.strokeStyle = COLORS.grid;
-      ctx.lineWidth = 1;
-      for (let ring = 1; ring <= 4; ring++) {
-        const rr = (maxR * ring) / 4;
-        ctx.beginPath();
-        ctx.arc(cx, cy, rr, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      // Angular spokes (every 45 deg)
-      for (let deg = 0; deg < 360; deg += 45) {
-        const rad = (deg * Math.PI) / 180;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + maxR * Math.cos(rad), cy - maxR * Math.sin(rad));
-        ctx.stroke();
-      }
-
-      // Shaded guaranteed floor disk of Exact YHO
-      const rExactFloor = (sol.zExact / scaleMax) * maxR;
-      ctx.fillStyle = "rgba(31, 122, 76, 0.08)";
-      ctx.beginPath();
-      ctx.arc(cx, cy, rExactFloor, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Draw each curve
-      curves.forEach((c) => {
-        ctx.save();
-        ctx.strokeStyle = c.col;
-        ctx.lineWidth = c.lw;
-        if (c.dash.length) ctx.setLineDash(c.dash);
-        ctx.beginPath();
-        for (let i = 0; i <= N; i++) {
-          const idx = i % N;
-          const phi = (idx * 2 * Math.PI) / N;
-          const r = (c.vals[idx] / scaleMax) * maxR;
-          const px = cx + r * Math.cos(phi);
-          const py = cy - r * Math.sin(phi);
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.stroke();
-        ctx.restore();
-      });
-
-      // Axis labels
-      ctx.fillStyle = COLORS.muted;
+    function drawChart() {
+      const { width, height, left, right, top, bottom } = chartLayout();
+      const ctx = setupHiDPI(chart, width, height);
+      const { T, scores } = results;
+      const curves = scores.map((score) =>
+        Array.from({ length: 181 }, (_, angle) => response(score.M, angle) / response(T, angle))
+      );
+      const limit = Math.max(...curves.flat());
+      const roughTick = limit / 5;
+      const magnitude = 10 ** Math.floor(Math.log10(roughTick));
+      const tick = Math.ceil(roughTick / magnitude) * magnitude;
+      const intervals = Math.ceil(limit / tick);
+      const y = (value) => bottom - value / (tick * intervals * 1.06) * (bottom - top);
+      const x = (degrees) => left + (right - left) * degrees / 180;
       ctx.font = "11px JetBrains Mono, monospace";
-      ctx.textAlign = "left";
-      ctx.fillText("Strong h₁ (0°)", cx + maxR + 8, cy + 4);
-      ctx.textAlign = "center";
-      ctx.fillText("Weak axis h₂ (90°)", cx, cy - maxR - 12);
-      ctx.textAlign = "left";
-      ctx.fillText("45° oblique", cx + maxR * 0.74 + 6, cy - maxR * 0.74);
-    }
-
-    function drawPlane() {
-      const W = 440, H = 200;
-      const ctx = setupHiDPI(planeCanvas, W, H);
-      ctx.clearRect(0, 0, W, H);
-
-      const pad = { l: 44, r: 20, t: 18, b: 34 };
-      const pW = W - pad.l - pad.r;
-      const pH = H - pad.t - pad.b;
-
-      // Subtle shaded plane matching Figure 2
-      const grad = ctx.createLinearGradient(pad.l, pad.t + pH, pad.l + pW, pad.t);
-      grad.addColorStop(0, "rgba(198, 54, 55, 0.07)");
-      grad.addColorStop(0.55, "rgba(123, 76, 122, 0.08)");
-      grad.addColorStop(1, "rgba(31, 122, 76, 0.10)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(pad.l, pad.t, pW, pH);
-
-      // Highlight isotropic edge (left boundary, 1-eps = 0)
-      ctx.strokeStyle = "rgba(20, 32, 43, 0.28)";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(pad.l, pad.t);
-      ctx.lineTo(pad.l, pad.t + pH);
-      ctx.stroke();
-
-      // Box
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(pad.l, pad.t, pW, pH);
-
-      // Corner & region labels
-      ctx.font = "600 11px Inter, sans-serif";
-      ctx.fillStyle = COLORS.sgd;
-      ctx.textAlign = "left";
-      ctx.fillText("Normalized SGD (δ → ∞)", pad.l + 8, pad.t + 16);
-
-      ctx.fillStyle = COLORS.muon;
-      ctx.fillText("Exact Muon (δ = 0)", pad.l + 8, pad.t + pH - 8);
-
-      ctx.fillStyle = COLORS.exactYho;
       ctx.textAlign = "right";
-      ctx.fillText("YHO / Fast YHO", pad.l + pW - 10, pad.t + pH * 0.52);
-
-      // Axes ticks & titles
-      ctx.fillStyle = COLORS.muted;
-      ctx.font = "10.5px JetBrains Mono, monospace";
+      for (let i = 0; i <= intervals; i++) {
+        const value = i * tick;
+        ctx.strokeStyle = COLORS.grid;
+        ctx.beginPath();
+        ctx.moveTo(left, y(value));
+        ctx.lineTo(right, y(value));
+        ctx.stroke();
+        ctx.fillStyle = COLORS.muted;
+        ctx.fillText(String(Number(value.toPrecision(3))), left - 8, y(value) + 4);
+      }
       ctx.textAlign = "center";
-      ctx.fillText("0", pad.l, pad.t + pH + 15);
-      ctx.fillText("1 − ε  (input geometry weight)", pad.l + pW / 2, H - 6);
-      ctx.fillText("1", pad.l + pW, pad.t + pH + 15);
+      for (let angle = 0; angle <= 180; angle += 30) {
+        ctx.fillText(angle + "°", x(angle), bottom + 17);
+      }
+      ctx.fillText("Output-axis angle", (left + right) / 2, height - 5);
 
-      ctx.textAlign = "right";
-      ctx.fillText("∞", pad.l - 7, pad.t + 8);
-      ctx.fillText("δ", pad.l - 10, pad.t + pH / 2 + 4);
-      ctx.fillText("0", pad.l - 7, pad.t + pH + 3);
-
-      // Active cursor
-      const cx = pad.l + state.oneMinusEps * pW;
-      const cy = pad.t + (1 - deltaToY(state.delta)) * pH;
-
-      // Crosshairs
-      ctx.strokeStyle = "rgba(20, 32, 43, 0.2)";
-      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = COLORS.muted;
+      ctx.setLineDash([2, 4]);
       ctx.beginPath();
-      ctx.moveTo(cx, pad.t);
-      ctx.lineTo(cx, pad.t + pH);
-      ctx.moveTo(pad.l, cy);
-      ctx.lineTo(pad.l + pW, cy);
+      ctx.moveTo(x(selectedAngle), top);
+      ctx.lineTo(x(selectedAngle), bottom);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Cursor handle
-      ctx.fillStyle = state.reversalMode ? COLORS.sign : COLORS.exactYho;
+      scores.forEach((score, index) => {
+        ctx.strokeStyle = score.color;
+        ctx.lineWidth = 2;
+        ctx.setLineDash(score.dash);
+        ctx.beginPath();
+        curves[index].forEach((value, angle) => {
+          if (angle === 0) ctx.moveTo(x(angle), y(value));
+          else ctx.lineTo(x(angle), y(value));
+        });
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      scores.forEach((score) => {
+        if (score.angle === null) return;
+        ctx.fillStyle = score.color;
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(x(score.angle), y(score.floor), 4.5, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    function drawPlane() {
+      const { width, height, left, top, plotWidth, plotHeight } = planeSize;
+      const ctx = setupHiDPI(plane, width, height);
+      ctx.fillStyle = "#f4f6f8";
+      ctx.fillRect(left, top, plotWidth, plotHeight);
+      ctx.strokeStyle = COLORS.grid;
+      ctx.strokeRect(left, top, plotWidth, plotHeight);
+      ctx.font = "11px JetBrains Mono, monospace";
+      ctx.fillStyle = COLORS.muted;
+      ctx.textAlign = "right";
+      for (const delta of [0, 1, 50]) {
+        const v = delta / (delta + deltaMid) / deltaSpan;
+        const y = top + (1 - v) * plotHeight;
+        ctx.fillText(String(delta), left - 7, y + 4);
+      }
+      ctx.fillText("δ", left - 23, top + plotHeight / 2);
+      ctx.textAlign = "center";
+      ctx.fillText("0", left, top + plotHeight + 17);
+      ctx.fillText("1", left + plotWidth, top + plotHeight + 17);
+      ctx.fillText("1 − ε  (input geometry weight)", left + plotWidth / 2, height - 6);
+      if (reversal) return;
+      const x = left + (1 - generation.eps) * plotWidth;
+      const v = generation.delta / (generation.delta + deltaMid) / deltaSpan;
+      const y = top + (1 - v) * plotHeight;
+      ctx.strokeStyle = COLORS.exactYho;
+      ctx.setLineDash([3, 4]);
       ctx.beginPath();
-      ctx.arc(cx, cy, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2.2;
+      ctx.moveTo(left, y);
+      ctx.lineTo(left + plotWidth, y);
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, top + plotHeight);
       ctx.stroke();
-
-      return { pad, pW, pH };
+      ctx.setLineDash([]);
+      ctx.fillStyle = COLORS.exactYho;
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, 2 * Math.PI);
+      ctx.fill();
     }
 
-    function updateAll() {
-      valAniso.textContent = state.aniso.toFixed(1) + "×";
-      valRot.textContent = Math.round(state.rotDeg) + "°";
-      valSRatio.textContent = state.sRatio.toFixed(1) + "×";
+    function refreshInspector() {
+      inspector.value = selectedAngle;
+      get("angle-readout").textContent = selectedAngle.toFixed(1) + "°";
+      const den = response(results.T, selectedAngle);
+      results.scores.forEach((score) => {
+        const row = get("floor-row-" + score.key);
+        const num = response(score.M, selectedAngle);
+        const [actual, target, relative, , floor] = row.querySelectorAll("td");
+        actual.textContent = num.toFixed(4);
+        target.textContent = den.toFixed(4);
+        relative.textContent = (num / den).toFixed(4);
+        floor.textContent = score.floor.toFixed(4);
+        const button = row.querySelector("button");
+        button.disabled = score.angle === null;
+        button.textContent = score.angle === null ? "All angles" : score.angle.toFixed(1) + "°";
+      });
+      drawChart();
+    }
 
-      const deltaText = state.delta >= 40 ? "∞" : state.delta.toFixed(2);
-      document.getElementById("plane-readout").textContent = state.reversalMode
-        ? "App. B.4 full-rank counterexample"
-        : `1−ε = ${state.oneMinusEps.toFixed(2)}, δ = ${deltaText}`;
-
-      const sol = solveSystem();
-      drawPolar(sol);
+    function update() {
+      get("reversal-note").hidden = !reversal;
+      Object.values(controls).forEach((input) => { input.disabled = reversal; });
+      for (const [values, fields] of [[generation, generationInputs], [scoring, scoringInputs]]) {
+        for (const key of Object.keys(fields)) {
+          fields[key].disabled = reversal;
+          fields[key].value = reversal ? "" : values[key];
+        }
+      }
+      copy.disabled = reversal;
+      get("val-aniso").textContent = reversal ? "Appendix B.4" : Number(controls.aniso.value).toFixed(1) + "×";
+      get("val-rot").textContent = reversal ? "Appendix B.4" : controls.rotation.value + "°";
+      get("val-sratio").textContent = reversal ? "16.0×" : Number(controls.singularRatio.value).toFixed(1) + "×";
+      const settings = ({ eps, delta }) => "ε = " + Number(eps.toPrecision(3)) + ", δ = " + Number(delta.toPrecision(3));
+      get("plane-readout").textContent = reversal ? "Appendix B.4 · δ = 0" : settings(generation);
+      get("score-readout").textContent = reversal ? "Appendix B.4 · δ = 0" : settings(scoring);
+      results = solveSystem();
+      const [, fast, muon] = results.scores;
+      const diff = fast.floor - muon.floor;
+      get("floor-summary").textContent = Math.abs(diff) <= 1e-9
+        ? "Fast YHO and Muon tie under the selected scoring template."
+        : "Under the selected template, the Fast YHO floor is "
+          + (100 * Math.abs(diff) / muon.floor).toFixed(1) + "% " + (diff > 0 ? "above" : "below") + " Muon.";
       drawPlane();
+      refreshInspector();
+    }
 
-      const maxZ = Math.max(sol.zExact, 1e-9);
-      const setScore = (idVal, idBar, z) => {
-        document.getElementById(idVal).textContent = z.toFixed(4);
-        document.getElementById(idBar).style.width = `${Math.min(100, (z / maxZ) * 100).toFixed(1)}%`;
-      };
-      setScore("z-exact", "bar-exact", sol.zExact);
-      setScore("z-fast", "bar-fast", sol.zFast);
-      setScore("z-muon", "bar-muon", sol.zMuon);
-      setScore("z-sgd", "bar-sgd", sol.zSgd);
+    function markPreset(name) {
+      presetButtons.forEach((button) => {
+        const active = button.dataset.sylvPreset === name;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
 
-      const ret = (sol.zFast / maxZ) * 100;
-      document.getElementById("fast-retention").textContent = `Fast / Exact = ${ret.toFixed(1)}%`;
+    const table = get("floor-scores");
+    methods.forEach((method, index) => {
+      const row = table.insertRow();
+      row.id = "floor-row-" + method.key;
+      row.innerHTML = '<th scope="row"><span class="legend-swatch floor-' + method.key + '"></span>'
+        + method.label + '</th><td></td><td></td><td></td><td><button type="button" class="floor-angle-button" aria-label="Inspect the worst axis for '
+        + method.label + '"></button></td><td></td>';
+      row.querySelector("button").addEventListener("click", () => {
+        selectedAngle = results.scores[index].angle;
+        refreshInspector();
+      });
+    });
 
-      const pill = document.getElementById("eq10-status");
-      const diffFastMuon = sol.zFast - sol.zMuon;
-      if (Math.abs(diffFastMuon) < 1e-4) {
-        pill.className = "status-pill";
-        pill.textContent =
-          "Isotropic edge: Exact YHO, Fast YHO, and Exact Muon coincide (or δ → ∞ recovers Normalized SGD).";
-      } else if (diffFastMuon > 0) {
-        const gain = ((sol.zFast / Math.max(sol.zMuon, 1e-9) - 1) * 100).toFixed(1);
-        pill.className = "status-pill pass";
-        pill.textContent = `Eq. (10) holds: Fast YHO raises the worst-axis floor by +${gain}% over Exact Muon (Exact YHO: +${((sol.zExact / Math.max(sol.zMuon, 1e-9) - 1) * 100).toFixed(1)}%).`;
-      } else {
-        const drop = ((1 - sol.zFast / Math.max(sol.zMuon, 1e-9)) * 100).toFixed(1);
-        pill.className = "status-pill warn";
-        pill.textContent = `Reversal (App. B.4): Fast YHO's floor is ${drop}% below Exact Muon here, while Exact YHO (Sylvester) still strictly leads all candidates.`;
+    presetButtons.forEach((button) => button.addEventListener("click", () => {
+      const name = button.dataset.sylvPreset;
+      reversal = name === "reversal";
+      if (!reversal) [generation.eps, generation.delta] = presets[name];
+      markPreset(name);
+      update();
+    }));
+    for (const [values, fields] of [[generation, generationInputs], [scoring, scoringInputs]]) {
+      for (const [key, field] of Object.entries(fields)) {
+        field.addEventListener("change", () => {
+          if (Number.isFinite(field.valueAsNumber)) {
+            values[key] = Math.max(0, Math.min(Number(field.max), field.valueAsNumber));
+            if (values === generation) markPreset(null);
+          }
+          update();
+        });
       }
     }
+    Object.values(controls).forEach((input) => input.addEventListener("input", update));
+    copy.addEventListener("click", () => { Object.assign(scoring, generation); update(); });
+    inspector.addEventListener("input", () => { selectedAngle = Number(inspector.value); refreshInspector(); });
+    chart.addEventListener("click", (event) => {
+      const { left, right } = chartLayout();
+      const x = event.clientX - chart.getBoundingClientRect().left;
+      selectedAngle = Math.max(0, Math.min(180, 180 * (x - left) / (right - left)));
+      refreshInspector();
+    });
+    window.addEventListener("resize", drawChart);
 
-    function applyPreset(name) {
-      state.reversalMode = false;
-      presetBtns.forEach((btn) =>
-        btn.classList.toggle("active", btn.dataset.sylvPreset === name)
-      );
-      if (name === "aniso") {
-        state.oneMinusEps = 0.95;
-        state.delta = 0.0;
-        state.aniso = 12.0;
-        state.rotDeg = 28;
-        state.sRatio = 6.0;
-      } else if (name === "muon") {
-        state.oneMinusEps = 0.0;
-        state.delta = 0.0;
-        state.aniso = 12.0;
-        state.rotDeg = 28;
-        state.sRatio = 6.0;
-      } else if (name === "sgd") {
-        state.oneMinusEps = 0.0;
-        state.delta = 50.0;
-        state.aniso = 12.0;
-        state.rotDeg = 28;
-        state.sRatio = 6.0;
-      } else if (name === "posdelta") {
-        state.oneMinusEps = 0.65;
-        state.delta = 0.4;
-        state.aniso = 10.0;
-        state.rotDeg = 35;
-        state.sRatio = 5.0;
-      } else if (name === "reversal") {
-        state.reversalMode = true;
-        state.oneMinusEps = 1.0;
-        state.delta = 0.0;
-        state.sRatio = 16.0;
-      }
-      slAniso.value = state.aniso;
-      slRot.value = state.rotDeg;
-      slSRatio.value = state.sRatio;
-      updateAll();
+    function pointGeneration(event) {
+      const rect = plane.getBoundingClientRect();
+      const { width, height, left, top, plotWidth, plotHeight } = planeSize;
+      const x = (event.clientX - rect.left) / rect.width * width;
+      const y = (event.clientY - rect.top) / rect.height * height;
+      const t = Math.max(0, Math.min(1, 1 - (y - top) / plotHeight)) * deltaSpan;
+      reversal = false;
+      const eps = 1 - Math.max(0, Math.min(1, (x - left) / plotWidth));
+      const delta = Math.min(deltaMax, deltaMid * t / (1 - t));
+      generation.eps = Number(eps.toFixed(3));
+      generation.delta = Number(delta.toFixed(3));
+      markPreset(null);
+      update();
     }
-
-    // Pointer interaction on control plane
-    let dragging = false;
-    function setFromPointer(evt) {
-      const rect = planeCanvas.getBoundingClientRect();
-      const pad = { l: 44, r: 20, t: 18, b: 34 };
-      const W = 440, H = 200;
-      const pW = W - pad.l - pad.r;
-      const pH = H - pad.t - pad.b;
-      const x = ((evt.clientX - rect.left) / rect.width) * W;
-      const y = ((evt.clientY - rect.top) / rect.height) * H;
-      const nx = Math.max(0, Math.min(1, (x - pad.l) / pW));
-      const ny = Math.max(0, Math.min(1, 1 - (y - pad.t) / pH));
-      state.reversalMode = false;
-      state.oneMinusEps = nx;
-      state.delta = yToDelta(ny);
-      presetBtns.forEach((b) => b.classList.remove("active"));
-      updateAll();
-    }
-
-    planeCanvas.addEventListener("pointerdown", (e) => {
-      dragging = true;
-      planeCanvas.setPointerCapture(e.pointerId);
-      setFromPointer(e);
+    plane.addEventListener("pointerdown", (event) => {
+      plane.setPointerCapture(event.pointerId);
+      pointGeneration(event);
     });
-    planeCanvas.addEventListener("pointermove", (e) => {
-      if (dragging) setFromPointer(e);
-    });
-    planeCanvas.addEventListener("pointerup", () => {
-      dragging = false;
-    });
-    planeCanvas.addEventListener("pointercancel", () => {
-      dragging = false;
+    plane.addEventListener("pointermove", (event) => {
+      if (plane.hasPointerCapture(event.pointerId)) pointGeneration(event);
     });
 
-    presetBtns.forEach((btn) =>
-      btn.addEventListener("click", () => applyPreset(btn.dataset.sylvPreset))
-    );
-
-    function onSlider() {
-      state.reversalMode = false;
-      state.aniso = Number(slAniso.value);
-      state.rotDeg = Number(slRot.value);
-      state.sRatio = Number(slSRatio.value);
-      presetBtns.forEach((b) => b.classList.remove("active"));
-      updateAll();
-    }
-    [slAniso, slRot, slSRatio].forEach((el) => el.addEventListener("input", onSlider));
-
-    applyPreset("aniso");
+    update();
   }
 
   /* ========================================================================

@@ -16,7 +16,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=directional-floor" />
 </head>
 <body>
   <div class="canyon-bar" aria-hidden="true"></div>
@@ -466,115 +466,106 @@
          ==================================================================== -->
     <section id="sylvester-lab">
       <div class="container">
-        <span class="section-tag">04 &middot; Interactive Lab II &middot; Theorem 1 &amp; Figure 2</span>
-        <h2>Explore the Control Plane $(\epsilon, \delta)$ &amp; Directional Descent Floor</h2>
-        <p>
-          Below, a live $2\times 2$ Sylvester solver computes Normalized SGD, Exact Muon, Fast YHO, and Exact YHO in real time. The polar plot traces each update's relative descent ratio $\rho(\phi) = \frac{h(\phi)^\top U G^\top h(\phi)}{h(\phi)^\top T_\delta h(\phi)}$ across every output angle $\phi \in [0^\circ, 360^\circ)$: the <strong>innermost radius</strong> of each curve is its guaranteed worst-axis floor $Z_{\text{YH}}$. Watch how Muon forms a perfect circle under isotropic inputs—and how anisotropic inputs deform Muon's circle while Exact YHO and Fast YHO restore isotropic protection.
-        </p>
+        <span class="section-tag">04 &middot; Interactive Lab II</span>
+        <h2>How much descent does each output direction receive?</h2>
+        <p>Four updates use the same gradient and Frobenius step length. Choose how to generate YHO and Fast YHO, then score all four updates against one shared descent template. The lowest point on each curve is that update's directional floor.</p>
       </div>
 
       <div class="container-wide">
         <div class="lab-card" id="sylvester-widget">
           <div class="lab-header">
             <div class="lab-title-wrap">
-              <span class="lab-badge">Exact 2&times;2 Sylvester Solver</span>
-              <h3>Output-Space Directional Floor $Z_{\text{YH}}$ Playground</h3>
-              <p>Click or drag on the $(\epsilon, \delta)$ control plane or adjust input anisotropy and rotation below. Try the <em>Fast-YHO Reversal</em> preset to observe Appendix B.4 live.</p>
+              <h3>Output-Space Directional Floor Playground</h3>
             </div>
           </div>
 
-          <div class="preset-row" role="group" aria-label="Sylvester presets">
-            <span class="preset-label">Presets:</span>
-            <button type="button" class="preset-btn active" data-sylv-preset="aniso">Anisotropic Input ($\epsilon=0.05, \delta=0$)</button>
-            <button type="button" class="preset-btn" data-sylv-preset="muon">Isotropic Muon Edge ($\epsilon=1, \delta=0$)</button>
-            <button type="button" class="preset-btn" data-sylv-preset="sgd">Isotropic SGD Limit ($\epsilon=1, \delta \gg 1$)</button>
-            <button type="button" class="preset-btn" data-sylv-preset="posdelta">Positive Scale ($\epsilon=0.35, \delta=0.4$)</button>
-            <button type="button" class="preset-btn" data-sylv-preset="reversal">App. B.4 Reversal ($Z_{\text{fast}} &lt; Z_{\text{Muon}}$)</button>
+          <div class="preset-row" role="group" aria-label="Update generation presets">
+            <span class="preset-label">Presets</span>
+            <button type="button" class="preset-btn active" data-sylv-preset="aniso" aria-pressed="true">Anisotropic input</button>
+            <button type="button" class="preset-btn" data-sylv-preset="muon" aria-pressed="false">Muon endpoint</button>
+            <button type="button" class="preset-btn" data-sylv-preset="sgd" aria-pressed="false">Near SGD limit (δ = 50)</button>
+            <button type="button" class="preset-btn" data-sylv-preset="posdelta" aria-pressed="false">Positive scale (δ = 0.4)</button>
+            <button type="button" class="preset-btn" data-sylv-preset="reversal" aria-pressed="false">Appendix B.4 reversal</button>
           </div>
 
           <div class="lab-body">
+            <p class="floor-help" id="reversal-note" hidden>Appendix B.4 sets $G=\operatorname{diag}(16,1)$ and uses its specified input metric at $\delta=0$ for generation and scoring. Select another preset or click the generation plane to return to the adjustable example.</p>
+
             <div class="lab-grid-sylvester">
               <div class="canvas-panel">
                 <div class="canvas-panel-head">
-                  <span>Relative Descent Ratio $\rho(\phi)$ Across All Output Angles</span>
-                  <span class="canvas-panel-sub">Min radius = $Z_{\text{YH}}(U)$</span>
+                  <span>Generate YHO and Fast YHO</span>
+                  <output class="canvas-panel-sub" id="plane-readout"></output>
                 </div>
-                <canvas id="polar-canvas" width="540" height="370"></canvas>
-                <div class="legend-row">
-                  <span class="legend-item"><span class="legend-swatch" style="background: var(--c-exact-yho);"></span>Exact YHO (Sylvester)</span>
-                  <span class="legend-item"><span class="legend-swatch" style="background: var(--c-fast-yho);"></span>Fast YHO</span>
-                  <span class="legend-item"><span class="legend-swatch" style="background: var(--c-muon);"></span>Exact Muon</span>
-                  <span class="legend-item"><span class="legend-swatch" style="background: var(--c-sgd);"></span>Norm. SGD</span>
+                <canvas id="plane-canvas" width="440" height="175" aria-label="Generation control plane"></canvas>
+                <div class="floor-number-controls">
+                  <label for="gen-eps">Input mixing ε <input id="gen-eps" type="number" min="0" max="1" step="0.01" value="0.05"></label>
+                  <label for="gen-delta">Signal scale δ <input id="gen-delta" type="number" min="0" max="50" step="0.05" value="0"></label>
                 </div>
               </div>
 
-              <div>
-                <div class="canvas-panel">
-                  <div class="canvas-panel-head">
-                    <span>Control Plane (Fig. 2) — Click / Drag</span>
-                    <span class="canvas-panel-sub" id="plane-readout">1&minus;&epsilon; = 0.95, &delta; = 0.00</span>
-                  </div>
-                  <canvas id="plane-canvas" width="440" height="200" style="cursor: crosshair;"></canvas>
+              <div class="canvas-panel">
+                <div class="canvas-panel-head">
+                  <span>Score against one shared template</span>
+                  <output class="canvas-panel-sub" id="score-readout"></output>
                 </div>
-
-                <div class="canvas-panel" style="margin-top: 0.95rem;">
-                  <div class="canvas-panel-head">
-                    <span>Guaranteed Worst-Axis Floor $Z_{\text{YH}}$</span>
-                    <span class="canvas-panel-sub" id="fast-retention">Fast / Exact = 100.0%</span>
-                  </div>
-
-                  <div class="score-list">
-                    <div class="score-row">
-                      <span class="score-name"><span class="legend-swatch" style="background: var(--c-exact-yho);"></span>Exact YHO</span>
-                      <div class="score-bar-track"><div class="score-bar-fill" id="bar-exact" style="background: var(--c-exact-yho); width: 100%;"></div></div>
-                      <span class="score-val" id="z-exact">0.000</span>
-                    </div>
-                    <div class="score-row">
-                      <span class="score-name"><span class="legend-swatch" style="background: var(--c-fast-yho);"></span>Fast YHO</span>
-                      <div class="score-bar-track"><div class="score-bar-fill" id="bar-fast" style="background: var(--c-fast-yho); width: 95%;"></div></div>
-                      <span class="score-val" id="z-fast">0.000</span>
-                    </div>
-                    <div class="score-row">
-                      <span class="score-name"><span class="legend-swatch" style="background: var(--c-muon);"></span>Exact Muon</span>
-                      <div class="score-bar-track"><div class="score-bar-fill" id="bar-muon" style="background: var(--c-muon); width: 60%;"></div></div>
-                      <span class="score-val" id="z-muon">0.000</span>
-                    </div>
-                    <div class="score-row">
-                      <span class="score-name"><span class="legend-swatch" style="background: var(--c-sgd);"></span>Norm. SGD</span>
-                      <div class="score-bar-track"><div class="score-bar-fill" id="bar-sgd" style="background: var(--c-sgd); width: 25%;"></div></div>
-                      <span class="score-val" id="z-sgd">0.000</span>
-                    </div>
-                  </div>
-
-                  <div class="status-pill pass" id="eq10-status">
-                    Eq. (10) holds: Fast YHO strictly raises the guaranteed floor over Exact Muon.
-                  </div>
+                <p class="floor-help">These settings define the denominator $h^\top T_\delta h$ used in all four rows. The default is ε = 0.05, δ = 0.</p>
+                <div class="floor-number-controls">
+                  <label for="score-eps">Input mixing ε <input id="score-eps" type="number" min="0" max="1" step="0.01" value="0.05"></label>
+                  <label for="score-delta">Signal scale δ <input id="score-delta" type="number" min="0" max="50" step="0.05" value="0"></label>
                 </div>
+                <button type="button" class="preset-btn" id="match-score">Copy generation settings</button>
               </div>
             </div>
 
             <div class="controls-grid-3">
-              <div class="control-item">
-                <div class="control-head">
-                  <span>Input anisotropy $\lambda_1 / \lambda_2$</span>
-                  <span class="control-val" id="val-aniso">12.0&times;</span>
-                </div>
-                <input type="range" id="sl-aniso" min="1" max="40" step="0.5" value="12" />
+              <label class="control-item">
+                <span class="control-head"><span>Input moment eigenvalue ratio</span><output class="control-val" id="val-aniso">12.0&times;</output></span>
+                <input type="range" id="sl-aniso" min="1" max="40" step="0.5" value="12">
+              </label>
+              <label class="control-item">
+                <span class="control-head"><span>Input eigenbasis angle</span><output class="control-val" id="val-rot">28&deg;</output></span>
+                <input type="range" id="sl-rot" min="0" max="90" step="1" value="28">
+              </label>
+              <label class="control-item">
+                <span class="control-head"><span>Gradient singular value ratio</span><output class="control-val" id="val-sratio">6.0&times;</output></span>
+                <input type="range" id="sl-sratio" min="1" max="20" step="0.2" value="6">
+              </label>
+            </div>
+
+            <div class="canvas-panel floor-results">
+              <div class="canvas-panel-head">
+                <span>Relative descent by output angle</span>
+                <span class="canvas-panel-sub">Dots mark the worst axes</span>
               </div>
-              <div class="control-item">
-                <div class="control-head">
-                  <span>Input eigenbasis angle $\alpha_\Sigma$</span>
-                  <span class="control-val" id="val-rot">28°</span>
-                </div>
-                <input type="range" id="sl-rot" min="0" max="90" step="1" value="28" />
+              <canvas id="floor-canvas" width="720" height="300" aria-label="Relative descent by angle. Worst axes and floors are listed in the table below."></canvas>
+              <div class="legend-row">
+                <span class="legend-item"><span class="legend-swatch floor-exact"></span>Exact YHO</span>
+                <span class="legend-item"><span class="legend-swatch floor-fast"></span>Fast YHO</span>
+                <span class="legend-item"><span class="legend-swatch floor-muon"></span>Exact Muon</span>
+                <span class="legend-item"><span class="legend-swatch floor-sgd"></span>Normalized SGD</span>
               </div>
-              <div class="control-item">
-                <div class="control-head">
-                  <span>Gradient singular ratio $s_1 / s_2$</span>
-                  <span class="control-val" id="val-sratio">6.0&times;</span>
-                </div>
-                <input type="range" id="sl-sratio" min="1" max="20" step="0.2" value="6" />
+              <label class="control-item floor-inspector" for="inspect-angle">
+                <span class="control-head"><span>Inspect an output axis</span><output class="control-val" id="angle-readout" for="inspect-angle">90&deg;</output></span>
+                <input type="range" id="inspect-angle" min="0" max="180" step="0.1" value="90">
+              </label>
+              <p class="floor-help">Actual descent is the signed first-order decrease per unit step. $0^\circ$ and $90^\circ$ are the gradient's first and second output singular axes. Select a worst-axis angle to inspect that direction for all four methods.</p>
+              <div class="floor-table-wrap">
+                <table class="floor-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Update</th>
+                      <th scope="col">Actual descent $h^\top UG^\top h$</th>
+                      <th scope="col">Template value $h^\top T_\delta h$</th>
+                      <th scope="col">Relative score</th>
+                      <th scope="col">Worst axis</th>
+                      <th scope="col">Floor $Z_{\text{YH}}$</th>
+                    </tr>
+                  </thead>
+                  <tbody id="floor-scores"></tbody>
+                </table>
               </div>
+              <p class="floor-help" id="floor-summary" aria-live="polite"></p>
             </div>
           </div>
         </div>
@@ -853,6 +844,6 @@ optimizer.<span class="fn">step</span>()</pre>
   </footer>
 
   <script src="svalley3d.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=directional-floor"></script>
 </body>
 </html>
