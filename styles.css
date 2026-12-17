@@ -1083,7 +1083,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 #sylvester-widget input:disabled,
-#match-score:disabled {
+#sylvester-widget .preset-btn:disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -1133,6 +1133,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 .floor-table-wrap {
+  position: relative;
+  contain: paint;
   overflow-x: auto;
 }
 

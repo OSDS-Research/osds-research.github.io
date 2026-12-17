@@ -161,8 +161,9 @@
       const { kappa, b, eta, thetaDeg, radiusScale, maxSteps } = state;
       const c = b / kappa;
       const d = eta / Math.SQRT2;
-      const a2 = Math.max((eta * eta) / 4 - c * c, 1e-6);
-      const r0 = Math.sqrt(a2) * radiusScale;
+      const a2 = (eta * eta) / 4 - c * c;
+      // Outside the two-cycle construction, use an explicit custom start.
+      const r0 = (a2>0 ? Math.sqrt(a2) : eta/2) * radiusScale;
       const th = (thetaDeg * Math.PI) / 180;
       const u0 = r0 * Math.cos(th);
       const v0 = r0 * Math.sin(th);
@@ -235,9 +236,31 @@
       valTheta.textContent = state.thetaDeg.toFixed(1) + "°";
       document.getElementById("canyon-step-readout").textContent = `Step ${k} / ${state.maxSteps}`;
 
+      const regime=document.getElementById('regime');
+      const trial = state.preset === "reversal" && (k === 1 || k === 2);
+      document.getElementById("two-step-trial").hidden = !trial;
+      regime.hidden = trial;
+      const cycle=state.eta*state.kappa>2*state.b;
+      if(state.preset==='prop2'){
+        regime.textContent='Rotating axes · Proposition 2 · The first two steps give a 1.943× loss drop relative to SGD.';
+      } else if(state.thetaDeg===90 && cycle && state.radiusScale===1){
+        const ratio=state.eta*state.kappa/(2*Math.SQRT2*state.b);
+        regime.textContent='Aligned cycle · Proposition 1 · Two-step ratio '+ratio.toFixed(3)+'× · '+(Math.abs(ratio-1)<1e-10?'Equal drops':ratio>1?'Muon leads':'SGD leads');
+      } else {
+        const start=Math.hypot(muon[0].u,muon[0].v);
+        regime.textContent=(state.preset==='reversal'?'Reversal example':'Custom valley')+' · Initial transverse radius '+start.toPrecision(4)+(cycle?'':' (half the step length, outside the two-cycle range)');
+      }
       const pathLen = k * state.eta;
       const sgdDrop = sgd[0].L - sgd[k].L;
       const muonDrop = muon[0].L - muon[k].L;
+      if (trial) {
+        document.getElementById("trial-title").textContent = k === 1
+          ? "Loss reduction after one step" : "Total loss reduction after two steps";
+        document.getElementById("trial-sgd").textContent = sgdDrop.toFixed(5);
+        document.getElementById("trial-muon").textContent = muonDrop.toFixed(5);
+        document.getElementById("trial-next").textContent = k === 1
+          ? "Take the second step →" : "← Return to step one";
+      }
       document.getElementById("r-sgd-path").textContent = pathLen.toFixed(4);
       document.getElementById("r-muon-path").textContent = pathLen.toFixed(4);
       document.getElementById("r-sgd-z").textContent = (-sgd[k].z).toFixed(4);
@@ -248,15 +271,15 @@
       const ratioEl = document.getElementById("r-ratio");
       if (k === 0) {
         ratioEl.textContent = "—";
-      } else if (Math.abs(sgdDrop) < 1e-9) {
-        ratioEl.textContent = "∞";
+      } else if (sgdDrop <= 0 || muonDrop < 0) {
+        ratioEl.textContent = "No common loss drop";
       } else {
         const r = muonDrop / sgdDrop;
         ratioEl.textContent = `${r.toFixed(3)}×`;
       }
 
       const angDeg = muon[k].ang;
-      const isOblique = Math.abs(muon[0].u) > 1e-6;
+      const isOblique = state.thetaDeg!==90 && state.thetaDeg!==0;
       const formatAng = (deg) => {
         const sign = deg >= 0 ? "+" : "";
         if (Math.abs(deg) > 0 && Math.abs(deg) < 0.05) {
@@ -273,7 +296,7 @@
           `Muon singular axis: ${formatAng(angDeg)}${prevNote}`;
       } else {
         document.getElementById("canyon-angle-readout").textContent =
-          `Aligned singular axes (0.0° — Prop. 1 slice)`;
+          state.thetaDeg===0 ? "Rank one · Identical updates" : "Aligned singular axes";
       }
 
       /* ---------- Left Canvas: Canyon Cross-Section + Rotating Frame Inset ---------- */
@@ -580,7 +603,7 @@
         state.eta = Math.SQRT2;
         state.thetaDeg = (Math.atan2(0.5, Math.sqrt(3) / 4) * 180) / Math.PI;
         state.radiusScale = 1.0;
-        state.step = 1;
+        state.step = 2;
       } else if (name === "prop1") {
         state.kappa = 80.0;
         state.b = 1 / Math.sqrt(8);
@@ -653,19 +676,25 @@
       draw();
     });
 
-    function onSliderChange() {
+    function onSliderChange(event) {
       stopPlay();
-      state.kappa = Number(slKappa.value);
-      state.b = Number(slB.value);
-      state.eta = Number(slEta.value);
-      state.thetaDeg = Number(slTheta.value);
-      state.radiusScale = state.preset === "reversal" ? 2.95 : 1.0;
+      // A preset can contain irrational values. Preserve unedited parameters.
+      const fields = new Map([[slKappa,"kappa"],[slB,"b"],[slEta,"eta"],[slTheta,"thetaDeg"]]);
+      state[fields.get(event.target)] = Number(event.target.value);
+      state.preset="custom";
       presetBtns.forEach((b) => b.classList.remove("active"));
       draw();
     }
 
     [slKappa, slB, slEta, slTheta].forEach((el) => el.addEventListener("input", onSliderChange));
-    applyPreset("prop2");
+    document.getElementById("trial-next").onclick = () => {
+      stopPlay();
+      state.step = state.step === 1 ? 2 : 1;
+      stepSlider.value = state.step;
+      draw();
+    };
+    const initial = new URLSearchParams(location.search).get("canyon");
+    applyPreset(["prop1","prop2"].includes(initial) ? initial : "reversal");
   }
 
   /* ========================================================================
@@ -684,7 +713,9 @@
     };
     const generationInputs = { eps: get("gen-eps"), delta: get("gen-delta") };
     const scoringInputs = { eps: get("score-eps"), delta: get("score-delta") };
-    const copy = get("match-score");
+    const follow = get("follow-score");
+    const lock = get("lock-score");
+    let locked = false;
     const presetButtons = document.querySelectorAll("[data-sylv-preset]");
     const inspector = get("inspect-angle");
     const methods = [
@@ -892,15 +923,30 @@
     }
 
     function update() {
+      if (!locked) Object.assign(scoring, generation);
       get("reversal-note").hidden = !reversal;
-      Object.values(controls).forEach((input) => { input.disabled = reversal; });
+      Object.values(controls).forEach((input) => { input.disabled = reversal || locked; });
       for (const [values, fields] of [[generation, generationInputs], [scoring, scoringInputs]]) {
         for (const key of Object.keys(fields)) {
-          fields[key].disabled = reversal;
+          fields[key].disabled = reversal || (values === scoring && !locked);
           fields[key].value = reversal ? "" : values[key];
         }
       }
-      copy.disabled = reversal;
+      for (const button of [follow,lock]) {
+        const active = (button === lock) === locked;
+        button.classList.toggle("active",active);
+        button.setAttribute("aria-pressed", String(active));
+        button.disabled = reversal;
+      }
+      // This example replaces both G and the metric, so it cannot share a locked template.
+      const example = document.querySelector('[data-sylv-preset="reversal"]');
+      example.disabled = locked;
+      example.title = locked ? "Choose Follow generation to load the example’s gradient and metric." : "";
+      get("mode-help").textContent = reversal
+        ? "This example uses its own fixed gradient and template."
+        : locked
+          ? "Generation changes leave the scores on one scale. Edit the scoring fields below to set a new scale. Follow generation unlocks the input and gradient controls."
+          : "All four rows share the current generation template. Lock it to keep the same scoring scale across presets.";
       get("val-aniso").textContent = reversal ? "Appendix B.4" : Number(controls.aniso.value).toFixed(1) + "×";
       get("val-rot").textContent = reversal ? "Appendix B.4" : controls.rotation.value + "°";
       get("val-sratio").textContent = reversal ? "16.0×" : Number(controls.singularRatio.value).toFixed(1) + "×";
@@ -913,7 +959,10 @@
       });
       const [, fast, muon] = results.scores;
       const diff = fast.floor - muon.floor;
-      get("floor-summary").textContent = Math.abs(diff) <= 1e-9
+      get("floor-summary").textContent = !reversal && generation.eps === 1 && generation.delta === 0 &&
+        scoring.eps === 1 && scoring.delta === 0
+        ? "Exact Muon, YHO and Fast YHO coincide. Their relative score is " + muon.floor.toFixed(4) + " on every output axis."
+        : Math.abs(diff) <= 1e-9
         ? "Fast YHO and Muon tie under the selected scoring template."
         : "Under the selected template, the Fast YHO floor is "
           + (100 * Math.abs(diff) / muon.floor).toFixed(1) + "% " + (diff > 0 ? "above" : "below") + " Muon.";
@@ -961,7 +1010,13 @@
       }
     }
     Object.values(controls).forEach((input) => input.addEventListener("input", update));
-    copy.addEventListener("click", () => { Object.assign(scoring, generation); update(); });
+    follow.onclick = () => { locked = false; update(); };
+    lock.onclick = () => { locked = true; update(); };
+    function loadMuonExample() {
+      locked = false;
+      document.querySelector('[data-sylv-preset="muon"]').click();
+    }
+    get("try-muon").onclick = loadMuonExample;
     inspector.addEventListener("input", () => { selectedAngle = Number(inspector.value); refreshInspector(); });
     chart.addEventListener("click", (event) => {
       const { left, right } = chartLayout();
@@ -993,7 +1048,8 @@
       if (plane.hasPointerCapture(event.pointerId)) pointGeneration(event);
     });
 
-    update();
+    if (new URLSearchParams(location.search).get("floor") === "muon") loadMuonExample();
+    else update();
   }
 
   /* ========================================================================

@@ -1,6 +1,6 @@
 /* ==========================================================================
    Interactive 3D S-Shaped Valley Explorer (Appendix E.1)
-   - Runs the exact 5-optimizer simulation (Exact YHO, Fast YHO, Muon, SGD, Sign)
+   - Replays the reference 5-optimizer simulation (Exact YHO, Fast YHO, Muon, SGD, Sign)
    - Renders a 360-degree rotatable, zoomable 3D warm-walls-to-cool-valley
      surface with back-to-front depth-sorted translucent contour bands
    - Synchronized 2D overhead trajectories (with Target disk inset) + log loss
@@ -46,262 +46,57 @@
     return 40.0 * r * r + 0.015 * (x - 1.5) * (x - 1.5);
   }
 
-  /* ------------------------------------------------------------------------
-     Exact 2x2 Linear Algebra for S-Valley Simulation
-     ------------------------------------------------------------------------ */
-  function mm2(A, B) {
-    return [
-      [A[0][0] * B[0][0] + A[0][1] * B[1][0], A[0][0] * B[0][1] + A[0][1] * B[1][1]],
-      [A[1][0] * B[0][0] + A[1][1] * B[1][0], A[1][0] * B[0][1] + A[1][1] * B[1][1]],
-    ];
-  }
-
-  function mt2(A) {
-    return [
-      [A[0][0], A[1][0]],
-      [A[0][1], A[1][1]],
-    ];
-  }
-
-  function frob(A) {
-    return Math.sqrt(
-      A[0][0] * A[0][0] + A[0][1] * A[0][1] + A[1][0] * A[1][0] + A[1][1] * A[1][1]
-    );
-  }
-
-  function eigSym2(A) {
-    const a = A[0][0];
-    const b = 0.5 * (A[0][1] + A[1][0]);
-    const d = A[1][1];
-    const tr = a + d;
-    const diff = a - d;
-    const disc = Math.sqrt(diff * diff + 4 * b * b);
-    const l1 = 0.5 * (tr + disc);
-    const l2 = 0.5 * (tr - disc);
-    let c, s;
-    if (Math.abs(b) < 1e-15) {
-      if (a >= d) {
-        c = 1;
-        s = 0;
-      } else {
-        c = 0;
-        s = 1;
-      }
-    } else {
-      const th = 0.5 * Math.atan2(2 * b, diff);
-      c = Math.cos(th);
-      s = Math.sin(th);
-    }
-    return {
-      l1,
-      l2,
-      Q: [
-        [c, -s],
-        [s, c],
-      ],
-    };
-  }
-
-  // Exact polar factor of 2x2 matrix A via A = P S R^T -> polar(A) = (A A^T)^{-1/2} A
-  // Uses exact 2x2 closed-form orthogonal polar formula when det != 0 for crisp numerical stability
-  function polar2(A) {
-    const a = A[0][0], b = A[0][1], c = A[1][0], d = A[1][1];
-    const det = a * d - b * c;
-    if (Math.abs(det) > 1e-14) {
-      const s = det >= 0 ? 1 : -1;
-      // A + s * adj(A)^T = [[a + s*d, b - s*c], [c - s*b, d + s*a]] is proportional to orthogonal polar!
-      const p00 = a + s * d;
-      const p01 = b - s * c;
-      const p10 = c - s * b;
-      const p11 = d + s * a;
-      const nrm = Math.hypot(p00, p01);
-      if (nrm > 1e-14) {
-        return [
-          [p00 / nrm, p01 / nrm],
-          [p10 / nrm, p11 / nrm],
-        ];
-      }
-    }
-    // Rank-1 fallback
-    const n = frob(A);
-    return n > 1e-15
-      ? [
-          [a / n, b / n],
-          [c / n, d / n],
-        ]
-      : [
-          [0, 0],
-          [0, 0],
-        ];
-  }
-
-  function runSValleySimulation(totalSteps) {
-    const invSqrt5 = 1 / Math.sqrt(5);
-    const X = [
-      [2 * invSqrt5, -1 * invSqrt5],
-      [-1 * invSqrt5, 2 * invSqrt5],
-    ];
-    const XT = mt2(X);
-    // X^{-1} = (sqrt(5)/3) * [[2, 1], [1, 2]]
-    const fInv = Math.sqrt(5) / 3;
-    const Xinv = [
-      [2 * fInv, 1 * fInv],
-      [1 * fInv, 2 * fInv],
-    ];
-
-    // Sigma_x = X X^T / 2 = (1/10)[[5, -4], [-4, 5]]
-    const Sigma = [
-      [0.5, -0.4],
-      [-0.4, 0.5],
-    ];
-    const { l1: s1, l2: s2, Q: Qs } = eigSym2(Sigma);
-    const L = mm2(
-      mm2(Qs, [
-        [1 / Math.sqrt(s1), 0],
-        [0, 1 / Math.sqrt(s2)],
-      ]),
-      mt2(Qs)
-    );
-    const SigmaInv = mm2(L, mt2(L));
-
-    // Initial two sample positions from Appendix E.1
-    const Y0 = [
-      [-1.136, -1.012],
-      [-0.456, -0.609],
-    ];
-    const W0 = mm2(Y0, Xinv);
-    const eta = 0.003125 * 2.0; // Applied RMS 0.003125 on 2x2 matrix -> Frob norm = 0.00625
-
+  // Appendix E.1. Read the reference run instead of integrating from rounded paper coordinates.
+  function runSValleySimulation(count) {
+    const bytes = Uint8Array.from(atob(window.osdsReplay), c => c.charCodeAt(0));
+    delete window.osdsReplay;
+    const data = new DataView(bytes.buffer);
+    const n = count + 1;
     const out = {};
-
-    RULES.forEach((rule) => {
-      let W = [
-        [W0[0][0], W0[0][1]],
-        [W0[1][0], W0[1][1]],
-      ];
-      let M = [
-        [0, 0],
-        [0, 0],
-      ];
-
-      const x1 = new Float32Array(totalSteps + 1);
-      const y1 = new Float32Array(totalSteps + 1);
-      const z1 = new Float32Array(totalSteps + 1);
-      const x2 = new Float32Array(totalSteps + 1);
-      const y2 = new Float32Array(totalSteps + 1);
-      const z2 = new Float32Array(totalSteps + 1);
-      const loss = new Float32Array(totalSteps + 1);
-      const lossMA = new Float32Array(totalSteps + 1);
-
-      function record(t) {
-        const Y = mm2(W, X);
-        const a1 = Y[0][0], b1 = Y[1][0];
-        const a2 = Y[0][1], b2 = Y[1][1];
-        const l1 = sampleLoss(a1, b1);
-        const l2 = sampleLoss(a2, b2);
-        x1[t] = a1;
-        y1[t] = b1;
-        z1[t] = l1;
-        x2[t] = a2;
-        y2[t] = b2;
-        z2[t] = l2;
-        loss[t] = l1 + l2;
-      }
-
-      record(0);
-
-      for (let t = 1; t <= totalSteps; t++) {
-        const Y = mm2(W, X);
-        const gx0 =
-          -80 *
-            (Y[1][0] - valleyCenterY(Y[0][0])) *
-            (0.7 * (Math.PI / 1.5) * Math.cos((Math.PI * Y[0][0]) / 1.5)) +
-          0.03 * (Y[0][0] - 1.5);
-        const gy0 = 80 * (Y[1][0] - valleyCenterY(Y[0][0]));
-
-        const gx1 =
-          -80 *
-            (Y[1][1] - valleyCenterY(Y[0][1])) *
-            (0.7 * (Math.PI / 1.5) * Math.cos((Math.PI * Y[0][1]) / 1.5)) +
-          0.03 * (Y[0][1] - 1.5);
-        const gy1 = 80 * (Y[1][1] - valleyCenterY(Y[0][1]));
-
-        const gY = [
-          [gx0, gx1],
-          [gy0, gy1],
-        ];
-        const G = mm2(gY, XT);
-
-        // Gradient EMA 0.9
-        M[0][0] = 0.9 * M[0][0] + 0.1 * G[0][0];
-        M[0][1] = 0.9 * M[0][1] + 0.1 * G[0][1];
-        M[1][0] = 0.9 * M[1][0] + 0.1 * G[1][0];
-        M[1][1] = 0.9 * M[1][1] + 0.1 * G[1][1];
-
-        let U;
-        if (rule.key === "sgd") {
-          U = M;
-        } else if (rule.key === "sign") {
-          U = [
-            [Math.sign(M[0][0]), Math.sign(M[0][1])],
-            [Math.sign(M[1][0]), Math.sign(M[1][1])],
-          ];
-        } else if (rule.key === "muon") {
-          U = polar2(M);
-        } else if (rule.key === "fast_yho") {
-          const P = polar2(mm2(M, L));
-          U = mm2(P, mt2(L));
-        } else {
-          // Exact YHO via Sylvester equation (YH + HY)/2 = T0 = (M Sigma^{-1} M^T)^{1/2}
-          const C = mm2(mm2(M, SigmaInv), mt2(M));
-          const { l1: c1, l2: c2, Q: Qc } = eigSym2(C);
-          const T0 = mm2(
-            mm2(Qc, [
-              [Math.sqrt(Math.max(c1, 0)), 0],
-              [0, Math.sqrt(Math.max(c2, 0))],
-            ]),
-            mt2(Qc)
-          );
-          const H = mm2(M, mt2(M));
-          const { l1: h1, l2: h2, Q: Qh } = eigSym2(H);
-          const Th = mm2(mm2(mt2(Qh), T0), Qh);
-          const Yh = [
-            [Th[0][0] / (h1 + 1e-18), (2 * Th[0][1]) / (h1 + h2 + 1e-18)],
-            [(2 * Th[1][0]) / (h1 + h2 + 1e-18), Th[1][1] / (h2 + 1e-18)],
-          ];
-          const Ymat = mm2(mm2(Qh, Yh), mt2(Qh));
-          U = mm2(Ymat, M);
+    // Arc length along the graph between two x coordinates, integrated with Simpson's rule.
+    const speed = x => Math.hypot(1, .7*Math.PI/1.5*Math.cos(Math.PI*x/1.5));
+    const advance = (x,y) => (y-x)*(speed(x)+4*speed((x+y)/2)+speed(y))/6;
+    RULES.forEach(({key},index) => {
+      const r = out[key] = {};
+      for (const k of ['x1','x2','y1','y2','z1','z2','loss','lossMA','net','floor','wall','distance','across','along','acrossMA','alongMA']) r[k] = new Float64Array(n);
+      let sum = 0;
+      for (let t=0; t<n; ++t) {
+        const offset = 16*(index*n+t);
+        ['x1','x2','y1','y2'].forEach((k,j) => r[k][t] = data.getFloat32(offset+4*j,true));
+        let squared = 0;
+        for (const k of ['x','y']) {
+          const a = r[k+'1'][t]-r[k+'1'][0], b = r[k+'2'][t]-r[k+'2'][0];
+          // Recover W-W0 = (Y-Y0) X^(-1).
+          squared += 5/9*((2*a+b)**2+(a+2*b)**2);
         }
-
-        const nrm = frob(U);
-        if (nrm > 1e-16) {
-          const s = eta / nrm;
-          W[0][0] -= s * U[0][0];
-          W[0][1] -= s * U[0][1];
-          W[1][0] -= s * U[1][0];
-          W[1][1] -= s * U[1][1];
+        r.net[t] = Math.sqrt(squared);
+        if (t) {
+          r.floor[t] = r.floor[t-1];
+          r.wall[t] = r.wall[t-1];
         }
-        record(t);
+        for (const j of [1,2]) {
+          const x=r['x'+j], y=r['y'+j];
+          r['z'+j][t] = sampleLoss(x[t],y[t]);
+          r.distance[t] = Math.max(r.distance[t], Math.hypot(x[t]-1.5,y[t]));
+          r.across[t] += 40*(y[t]-valleyCenterY(x[t]))**2;
+          r.along[t] += .015*(x[t]-1.5)**2;
+          if (t) {
+            r.floor[t] += advance(x[t-1],x[t])/2;
+            r.wall[t] += Math.abs(y[t]-valleyCenterY(x[t])-y[t-1]+valleyCenterY(x[t-1]))/2;
+          }
+        }
+        r.loss[t] = r.z1[t]+r.z2[t];
+        sum += r.loss[t] - (t>=21 ? r.loss[t-21] : 0);
+        r.lossMA[t] = sum/Math.min(t+1,21);
+        for (let s=Math.max(0,t-20);s<=t;s++) {
+          r.acrossMA[t] += r.across[s]/Math.min(t+1,21);
+          r.alongMA[t] += r.along[s]/Math.min(t+1,21);
+        }
       }
-
-      // 21-step trailing mean for smooth bold loss line (matching Figure 9)
-      let running = 0;
-      const win = 21;
-      for (let t = 0; t <= totalSteps; t++) {
-        running += loss[t];
-        if (t >= win) running -= loss[t - win];
-        lossMA[t] = running / Math.min(t + 1, win);
-      }
-
-      out[rule.key] = { x1, y1, z1, x2, y2, z2, loss, lossMA };
     });
-
     return out;
   }
 
-  /* ------------------------------------------------------------------------
-     Build Parametric S-Valley Ribbon Mesh in Valley-Following Coordinates
-     ------------------------------------------------------------------------ */
   function buildValleyMesh() {
     const nx = 84;
     const nu = 16;
@@ -1144,7 +939,123 @@
       ctx.fillText("Updates", pad.l + pW / 2, H - 4);
     }
 
+    const parts = document.getElementById('components');
+    const split = document.getElementById('decompose');
+    function showParts(open) {
+      parts.hidden = !open;
+      split.setAttribute('aria-expanded',String(open));
+      split.textContent = open ? 'Show motion' : 'Decompose Loss';
+      document.getElementById('valley-data').classList.toggle('split',open);
+    }
+    split.onclick = () => {
+      stopPlay();
+      showParts(parts.hidden);
+      renderAll();
+    };
+    // Both plots use identical axes. The table below reports the instantaneous terms.
+    const plots = [['wall-plot','acrossMA'],['floor-plot','alongMA']].map(([id,key])=>{
+      const canvas=document.getElementById(id);
+      const w=460, h=184, start=47, span=w-start-19;
+      const x=t=>start+span*t/MAX_STEPS;
+      const series=RULES.map(r=>sim[r.key][key]);
+      const y=v=>12-142*Math.log10(Math.max(v,1e-10))/10;
+      function seek(e) {
+        const rect=canvas.getBoundingClientRect();
+        stopPlay();
+        state.step=Math.round(MAX_STEPS*Math.min(1,Math.max(0,((e.clientX-rect.left)*w/rect.width-start)/span)));
+        renderAll();
+      }
+      canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId); seek(e)};
+      canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))seek(e)};
+      return t=>{
+        const c=setupHiDPI(canvas,w,h);
+        c.font='12px Inter,sans-serif';
+        c.fillStyle='#566978';
+        c.textAlign='right';
+        for(let e=0;e<=10;e+=2){
+          const yy=y(10**-e);
+          c.fillText(e?'1e−'+e:'1',start-8,yy+4);
+          c.fillStyle='#e0e6ea';
+          c.fillRect(start,yy,span,1);
+          c.fillStyle='#566978';
+        }
+        c.textAlign='center';
+        for (let tick=0;tick<=MAX_STEPS;tick+=640) c.fillText(tick,x(tick),h-8);
+        c.fillRect(x(t),10,1,148);
+        for(let j=RULES.length-1;j>=0;j--) {
+          const rule=RULES[j], v=series[j];
+          if (!rule.visible) continue;
+          c.strokeStyle=rule.color;
+          c.lineWidth=1.8;
+          c.beginPath();
+          for(let i=0;i<=MAX_STEPS;i++){
+            c.lineTo(x(i),y(v[i]));
+            if (i===t) {
+              c.stroke();
+              c.beginPath();
+              c.moveTo(x(i),y(v[i]));
+            }
+          }
+          c.globalAlpha=.21;c.stroke();c.globalAlpha=1;
+          c.fillStyle=rule.color;
+          const raw=sim[rule.key][key==='alongMA'?'along':'across'][t];
+          c.setLineDash([2,2]);c.lineWidth=1.5;
+          c.beginPath();c.moveTo(x(t),y(v[t]));c.lineTo(x(t),y(raw));c.stroke();
+          c.setLineDash([]);
+          c.beginPath();c.arc(x(t),y(raw),4.5,0,Math.PI*2);c.fill();
+          c.strokeStyle='#fff';c.lineWidth=1.2;c.stroke();
+        }
+      };
+    });
+    const body = document.getElementById("metrics");
+    const cells = RULES.map(rule => {
+      const row = body.insertRow();
+      const title = row.insertCell();
+      title.textContent = rule.label;
+      title.style.color = rule.color;
+      return [row, Array.from({length:8}, (_,i) => {
+        const field=row.insertCell();
+        if(i>=2)field.className=i<4?'part':'travel';
+        return field;
+      })];
+    });
+    function metrics() {
+      const t=Math.floor(state.step);
+      document.querySelector("#metric-step").textContent="At step "+t.toLocaleString("en-US");
+      const pair = RULES.every(r => r.visible === (r.key === "exact_yho" || r.key === "fast_yho"));
+      const trial = !parts.hidden && pair && !state.playing && (t === 1960 || t === 1963);
+      document.getElementById("inspect-arrival").hidden = trial;
+      document.getElementById("arrival-steps").hidden = !trial;
+      if (trial) {
+        document.getElementById("arrival-question").textContent = t === 1960
+          ? "Which ranking changes in three steps?"
+          : "Total loss flips. Exact YHO still has lower longitudinal loss.";
+        document.getElementById("advance-three").textContent = t === 1960
+          ? "Advance 3 steps →" : "← Back to 1,960";
+      }
+      if(!parts.hidden) plots.forEach(draw=>draw(t));
+      RULES.forEach((rule,j) => {
+        const [row,fields] = cells[j];
+        row.hidden = !rule.visible;
+        if (!rule.visible) return;
+        const r=sim[rule.key];
+        [r.distance[t],r.loss[t],r.across[t],r.along[t],t*.00625,r.net[t],r.floor[t],r.wall[t]].forEach((v,i) => {
+          fields[i].textContent = i<4 ? (v>0 && v<.0001?v.toExponential(3):v.toPrecision(4)) : v.toFixed(3);
+        });
+      });
+      document.querySelectorAll('[data-pair]').forEach(b => {
+        const on = RULES.every(r => r.visible === (b.dataset.pair==="all" || b.dataset.pair.split(',').includes(r.key)));
+        b.classList.toggle('active',on);
+        b.setAttribute('aria-pressed',on);
+      });
+      document.querySelectorAll('[data-rule-toggle]').forEach((b,i) => {
+        b.classList.toggle('muted',!RULES[i].visible);
+        b.setAttribute('aria-pressed',RULES[i].visible);
+      });
+    }
+
     function renderAll() {
+      metrics();
       const badge = document.getElementById("svalley-update-badge");
       if (badge) {
         badge.textContent = `Update ${Math.floor(state.step).toLocaleString()} / ${MAX_STEPS.toLocaleString()}`;
@@ -1279,6 +1190,13 @@
       state.lastTime = ts;
       state.step += dt * 360; // ~7s for full 2,560-update traversal
       if (state.step >= MAX_STEPS) {
+        if (document.querySelector('#loop').checked) {
+          state.step = 0;
+          state.lastTime = 0;
+          renderAll();
+          state.rafId = requestAnimationFrame(playLoop);
+          return;
+        }
         state.step = MAX_STEPS;
         renderAll();
         stopPlay();
@@ -1336,6 +1254,7 @@
         const key = btn.dataset.ruleToggle;
         const rule = RULES.find((r) => r.key === key);
         if (!rule) return;
+        if (rule.visible && RULES.filter(r => r.visible).length===1) return;
         rule.visible = !rule.visible;
         btn.classList.toggle("muted", !rule.visible);
         renderAll();
@@ -1349,6 +1268,12 @@
       btn.addEventListener("click", () => {
         const m = btn.dataset.heroMode;
         state.mode = m;
+        document.querySelector(".measurements").hidden = m==="gif";
+        if (m==="gif") {
+          stopPlay();
+          const img = paneGif.querySelector("img");
+          if (!img.hasAttribute("src")) img.src=img.dataset.src;
+        }
         document.querySelectorAll("[data-hero-mode]").forEach((b) =>
           b.classList.toggle("active", b.dataset.heroMode === m)
         );
@@ -1360,7 +1285,66 @@
       });
     });
 
+    const query = new URLSearchParams(location.search);
+    const choose = csv => {
+      const keys = csv.split(',');
+      const valid = RULES.some(r => keys.includes(r.key));
+      RULES.forEach(r => r.visible = !valid || keys.includes(r.key));
+    };
+    document.querySelectorAll('[data-pair]').forEach(btn => btn.onclick = () => {
+      choose(btn.dataset.pair);
+      renderAll();
+    });
+    document.querySelector('#advance-three').onclick=()=>{
+      stopPlay();
+      state.step=Math.floor(state.step)===1960 ? 1963 : 1960;
+      renderAll();
+    };
+    document.querySelector('#inspect-arrival').onclick=()=>{
+      stopPlay();
+      choose('exact_yho,fast_yho');
+      state.step=1960;
+      showParts(true);
+      renderAll();
+      document.getElementById("advance-three").focus({preventScroll:true});
+      document.querySelector('.measurements').scrollIntoView({block:'start'});
+    };
+    const limits = {step:[0,MAX_STEPS],az:[-36000,36000],el:[-90,90],zoom:[.65,3.2],
+      targetX:[-2,2],targetY:[-2,2],targetZ:[-1,2],wallAlpha:[.2,.98]};
+    if (query.has("step")) {
+      choose(query.get("rules")||"all");
+      for (const [k,[lo,hi]] of Object.entries(limits)) {
+        if (query.has(k) && Number.isFinite(+query.get(k))) state[k]=Math.max(lo,Math.min(hi,+query.get(k)));
+      }
+      showParts(query.get("loss")==="split");
+      state.step=Math.floor(state.step);
+      alphaSlider.value=state.wallAlpha;
+      document.querySelectorAll('[data-cam-preset]').forEach(b => b.classList.toggle('active',
+        ['az','el','zoom'].every(k => Math.abs(CAM_PRESETS[b.dataset.camPreset][k]-state[k])<.01)));
+    }
+    document.querySelector('#share-valley').onclick = e => {
+      stopPlay();
+      animCam.active=false;
+      const p = new URLSearchParams({rules:RULES.filter(r=>r.visible).map(r=>r.key).join(',')});
+      for (const k of Object.keys(limits)) p.set(k, k==='step' ? Math.floor(state.step) : +state[k].toFixed(5));
+      if(!parts.hidden) p.set('loss','split');
+      shareOSDS(e.currentTarget,'valley',p);
+    };
     renderAll();
+    if (!query.has("step") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      let started = false, resume = false;
+      const observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          if ((!started || resume) && state.mode==='3d' && !state.playing) playBtn.click();
+          started=true;
+          resume=false;
+        } else if (state.playing) {
+          resume=true;
+          stopPlay();
+        }
+      });
+      observer.observe(canvas3d);
+    }
   }
 
   document.addEventListener("DOMContentLoaded", initSValley3D);

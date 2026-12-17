@@ -3,89 +3,97 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Output-Space Descent Shaping — Explaining Muon &amp; Fast YHO</title>
-  <meta name="description" content="A first-principles mechanistic framework for Muon and input-aware matrix optimization via Output-Space Descent Shaping (YHO &amp; Fast YHO)." />
-
-  <!-- Editorial Typography -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-
-  <!-- KaTeX for crisp publication-grade math -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-
-  <link rel="stylesheet" href="styles.css?v=floor-scores" />
+  <title>Why Muon Works | The Nature of Optimization in Deep Learning</title>
+  <link rel="canonical" href="https://osds-research.github.io/">
+  <link rel="icon" href="assets/icon-light.svg" type="image/svg+xml">
+  <meta name="description" content="Why does Muon work? Explore stability-constrained traversal in an interactive valley and see how Output-Space Descent Shaping leads to YHO and Fast YHO.">
+  <meta name="citation_title" content="The Nature of Optimization in Deep Learning">
+  <meta name="citation_author" content="Yiheng Zhang">
+  <meta name="citation_author" content="Kaiyan Zhao">
+  <meta name="citation_author" content="Yiming Wang">
+  <meta name="citation_author" content="Leong Hou U">
+  <meta name="citation_publication_date" content="2026/12/08">
+  <meta name="citation_arxiv_id" content="2612.12284">
+  <meta name="citation_doi" content="10.48550/arXiv.2612.12284">
+  <meta name="citation_abstract_html_url" content="https://arxiv.org/abs/2612.12284">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2612.12284">
+  <meta name="citation_language" content="en">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Why Muon Works, and What Comes After It">
+  <meta property="og:description" content="Why does Muon work? Explore stability-constrained traversal in an interactive valley and see how Output-Space Descent Shaping leads to YHO and Fast YHO.">
+  <meta property="og:url" content="https://osds-research.github.io/">
+  <meta property="og:site_name" content="OSDS Research">
+  <meta property="og:image" content="https://osds-research.github.io/assets/preview-light.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Why Muon Works, and What Comes After It">
+  <meta name="twitter:description" content="Why does Muon work? Explore stability-constrained traversal in an interactive valley and see how Output-Space Descent Shaping leads to YHO and Fast YHO.">
+  <meta name="twitter:image" content="https://osds-research.github.io/assets/preview-light.png">
+  <meta name="twitter:image:alt" content="A descending valley bends left and right. After 1,960 equal-length steps, SGD is approaching the second bend, Muon has rounded it and Exact YHO has reached the target region.">
+  <meta property="og:image:alt" content="A descending valley bends left and right. After 1,960 equal-length steps, SGD is approaching the second bend, Muon has rounded it and Exact YHO has reached the target region.">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ScholarlyArticle", "headline": "The Nature of Optimization in Deep Learning", "name": "The Nature of Optimization in Deep Learning", "author": [{"@type": "Person", "name": "Yiheng Zhang"}, {"@type": "Person", "name": "Kaiyan Zhao"}, {"@type": "Person", "name": "Yiming Wang"}, {"@type": "Person", "name": "Leong Hou U"}], "datePublished": "2026-12-08", "dateModified": "2026-12-15", "identifier": "https://doi.org/10.48550/arXiv.2612.12284", "url": "https://arxiv.org/abs/2612.12284", "sameAs": "https://arxiv.org/pdf/2612.12284", "mainEntityOfPage": "https://osds-research.github.io/", "image": "https://osds-research.github.io/assets/preview-light.png", "description": "Why does Muon work? Explore stability-constrained traversal in an interactive valley and see how Output-Space Descent Shaping leads to YHO and Fast YHO.", "keywords": ["Muon optimizer theory", "stability-constrained traversal", "Output-Space Descent Shaping", "YHO optimizer", "Fast YHO"]}</script>
+  <link rel="preload" href="assets/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="companion.css">
+  <script defer src="assets/katex/katex.min.js"></script>
+  <script defer src="assets/katex/auto-render.min.js"></script>
 </head>
-<body>
+<body class="iris">
   <div class="canyon-bar" aria-hidden="true"></div>
 
   <nav class="site-nav" aria-label="Primary">
     <div class="nav-inner">
-      <a class="nav-brand" href="#top">
-        <span class="nav-brand-dot" aria-hidden="true"></span>
-        Output-Space Descent Shaping
-      </a>
+      <a class="nav-brand" href="#top"><img src="assets/icon-light.svg" width="30" height="30" alt="">OSDS Research</a>
       <div class="nav-links">
-        <a href="#thesis">Mechanism</a>
-        <a href="#canyon-lab">Canyon Lab</a>
-        <a href="#derivation">Derivation</a>
-        <a href="#sylvester-lab">Sylvester Lab</a>
-        <a href="#validation">Validation</a>
-        <a href="#quickstart">Code</a>
+        <a href="#valley">Valley</a><a href="#thesis">I. The Illusion</a><a href="#derivation">II. The Principle</a>
+        <a href="#validation">III. The Predictions</a><a href="#quickstart">Code</a><a href="#media">Media</a>
       </div>
+      <div class="permanent"><a href="https://arxiv.org/abs/2612.12284">Paper ↗</a><a href="https://github.com/YihengZhang-dwbh/Fast-YHO">GitHub ↗</a></div>
+      <details class="chapter-menu">
+        <summary aria-label="Chapter navigation">Chapters</summary>
+        <div>
+          <a href="#valley">Explore the valley</a>
+          <a href="#thesis">I. The Illusion</a>
+          <a href="#derivation">II. The Principle</a>
+          <a href="#validation">III. The Predictions</a>
+          <a href="#quickstart">Code and reproduction</a>
+          <a href="#media">Figures and animations</a>
+        </div>
+      </details>
     </div>
   </nav>
-
-  <!-- ======================================================================
-       HERO
-       ====================================================================== -->
   <header class="hero" id="top">
-    <div class="container">
-      <div class="eyebrow">Mechanistic Optimization Theory &middot; Muon &rarr; YHO &rarr; Fast YHO</div>
-      <h1 class="hero-title">Output-Space Descent Shaping</h1>
-      <p class="hero-subtitle">
-        A First-Principles Mechanism for Muon and Input-Aware Matrix Optimization under Stability-Constrained Traversal
-      </p>
-
-      <div class="authors">
-        <span>Yiheng Zhang<sup>*</sup></span>
-        <span>Kaiyan Zhao</span>
-        <span>Yiming Wang</span>
-        <span>Leong Hou U</span>
+    <div class="container-wide intro">
+      <h1 class="visually-hidden">Why Muon Works, and What Comes After It</h1>
+      <p class="visually-hidden">Rethinking deep learning optimization through stability-constrained traversal.</p>
+      <a class="poster" id="cover" href="assets/cover-light.svg" target="_blank" rel="noopener" aria-label="Open the full-size SVG cover">
+        <img id="cover-art" src="assets/cover-light.svg" fetchpriority="high" width="1200" height="630" alt="Why Muon Works, and What Comes After It. Starting together, SGD, Muon and Exact YHO reach different positions after 1,960 equal-length steps.">
+      </a>
+      <div class="poster-tools">
+        <div class="editions" role="group" aria-label="Choose a cover">
+          <button type="button" aria-pressed="true" data-cover="assets/cover-light.svg"><img src="assets/cover-light.svg" width="52" height="27" alt="">Light</button>
+          <button type="button" aria-pressed="false" data-cover="assets/cover.svg"><img src="assets/cover.svg" width="52" height="27" alt="">Dark</button>
+        </div>
+        <div class="story-links">
+          <a href="#valley" class="jump">Explore the valley ↓</a>
+          <a href="#thesis" class="jump story-link">Read the 10-minute story ↓</a>
+        </div>
       </div>
-      <p class="author-note">
-        <sup>*</sup>Correspondence: <a href="mailto:yiheng.zhang@connect.um.edu.mo">yiheng.zhang@connect.um.edu.mo</a>
-        &nbsp;&middot;&nbsp; Paper subtitle: <em>The Nature of Optimization in Deep Learning: Output-Space Descent Shaping</em>
-      </p>
+      <a class="paperline" href="https://arxiv.org/abs/2612.12284"><span>arXiv 2612.12284</span> The Nature of Optimization in Deep Learning</a>
+      <div class="authors"><span>Yiheng Zhang<sup>*</sup></span><span>Kaiyan Zhao</span><span>Yiming Wang</span><span>Leong Hou U</span>
+      <a class="mail" href="mailto:yiheng.zhang@connect.um.edu.mo"><sup>*</sup> yiheng.zhang@connect.um.edu.mo</a></div>
 
-      <div class="action-row">
-        <a class="btn btn-primary" href="https://github.com/YihengZhang-dwbh/Fast-YHO" target="_blank" rel="noopener">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-          GitHub (Fast-YHO)
-        </a>
-        <a class="btn" href="#canyon-lab">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          Try Interactive Demos
-        </a>
-        <a class="btn" href="#quickstart">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          PyTorch Quick Start
-        </a>
-        <a class="btn" href="#bibtex">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          Cite / BibTeX
-        </a>
-      </div>
     </div>
 
     <div class="container-wide">
-      <figure class="hero-figure">
+      <figure id="valley" class="hero-figure">
         <div class="hero-showcase-bar">
           <div class="hero-showcase-title">
-            <strong>The paper's S-shaped valley &mdash; Interactive 3D Explorer</strong>
-            <span>Same start &amp; update RMS (0.003125) &middot; Gradient EMA 0.9 &middot; Drag to orbit 360&deg; &middot; Scroll to zoom</span>
+            <strong>Same budget. Why such different progress?</strong>
+            <span>Same start · Update RMS 0.003125 · Momentum 0.9</span>
           </div>
           <div class="hero-showcase-actions">
             <span class="update-badge" id="svalley-update-badge">Update 1,960 / 2,560</span>
@@ -98,6 +106,23 @@
 
         <!-- Live Interactive 3D Pane (Default) -->
         <div id="hero-pane-3d">
+              <div class="rule-toggle-row" role="group" aria-label="Toggle optimizers">
+                <button type="button" class="rule-pill" data-rule-toggle="exact_yho">
+                  <span class="legend-swatch" style="background: var(--c-exact-yho); border-radius: 50%;"></span>Exact YHO
+                </button>
+                <button type="button" class="rule-pill" data-rule-toggle="fast_yho">
+                  <span class="legend-swatch" style="background: var(--c-fast-yho);"></span>Fast YHO
+                </button>
+                <button type="button" class="rule-pill" data-rule-toggle="muon">
+                  <span class="legend-swatch" style="background: var(--c-muon);"></span>Muon
+                </button>
+                <button type="button" class="rule-pill" data-rule-toggle="sgd">
+                  <span class="legend-swatch" style="background: var(--c-sgd);"></span>SGD
+                </button>
+                <button type="button" class="rule-pill" data-rule-toggle="sign">
+                  <span class="legend-swatch" style="background: var(--c-sign);"></span>Sign
+                </button>
+              </div>
           <div class="svalley-grid">
             <div class="svalley-3d-wrap">
               <div class="svalley-3d-head">
@@ -130,10 +155,24 @@
             </div>
           </div>
 
+          <div class="compare">
+            <span>Compare</span>
+            <button class="cam-btn active" data-pair="all">All five</button>
+            <button class="cam-btn" data-pair="sgd,muon">SGD vs Muon</button>
+            <button class="cam-btn" data-pair="muon,exact_yho">Muon vs YHO</button>
+            <button class="cam-btn" data-pair="muon,fast_yho">Muon vs Fast YHO</button>
+            <button class="cam-btn" data-pair="exact_yho,fast_yho">Exact vs Fast YHO</button>
+            <label class="alpha-control">
+                <span>Wall opacity</span>
+                <input type="range" id="svalley-alpha-slider" aria-label="Wall opacity" min="0.2" max="0.98" step="0.02" value="0.78" />
+              </label>
+            <label><input id="loop" type="checkbox" checked> Loop</label>
+            <button class="cam-btn" id="share-valley">Copy view link</button>
+          </div>
           <div class="svalley-controls">
             <div class="svalley-timeline-row">
               <button type="button" class="play-btn" id="svalley-play-btn">&#9654; Play</button>
-              <input type="range" id="svalley-step-slider" min="0" max="2560" step="1" value="1960" style="flex: 1; min-width: 160px;" />
+              <input type="range" id="svalley-step-slider" aria-label="Valley update" min="0" max="2560" step="1" value="1960" style="flex: 1; min-width: 160px;" />
               <div class="cam-presets" role="group" aria-label="Jump to milestone update">
                 <button type="button" class="cam-btn" data-jump-step="980">t = 980</button>
                 <button type="button" class="cam-btn" data-jump-step="1960">t = 1,960</button>
@@ -141,36 +180,39 @@
               </div>
             </div>
 
-            <div class="svalley-bottom-row">
-              <div class="rule-toggle-row" role="group" aria-label="Toggle optimizers">
-                <button type="button" class="rule-pill" data-rule-toggle="exact_yho">
-                  <span class="legend-swatch" style="background: var(--c-exact-yho); border-radius: 50%;"></span>Exact YHO
-                </button>
-                <button type="button" class="rule-pill" data-rule-toggle="fast_yho">
-                  <span class="legend-swatch" style="background: var(--c-fast-yho);"></span>Fast YHO
-                </button>
-                <button type="button" class="rule-pill" data-rule-toggle="muon">
-                  <span class="legend-swatch" style="background: var(--c-muon);"></span>Muon
-                </button>
-                <button type="button" class="rule-pill" data-rule-toggle="sgd">
-                  <span class="legend-swatch" style="background: var(--c-sgd);"></span>SGD
-                </button>
-                <button type="button" class="rule-pill" data-rule-toggle="sign">
-                  <span class="legend-swatch" style="background: var(--c-sign);"></span>Sign
-                </button>
-              </div>
-              <label class="alpha-control">
-                <span>Wall opacity</span>
-                <input type="range" id="svalley-alpha-slider" min="0.2" max="0.98" step="0.02" value="0.78" />
-              </label>
-            </div>
           </div>
         </div>
 
+        <div class="measurements" id="loss-breakdown">
+          <div class="readout-bar">
+            <strong id="metric-step">At step 1,960</strong>
+            <button type="button" id="decompose" aria-controls="components" aria-expanded="false">Decompose Loss</button>
+          </div>
+          <div id="components" hidden>
+            <div class="component-plots">
+              <div><h4>Transverse energy</h4><span>Penalty for leaving the valley floor</span>
+                <canvas id="wall-plot" width="460" height="184" aria-label="Wall energy by update"></canvas></div>
+              <div><h4>Longitudinal loss</h4><span>Remaining cost along the floor</span>
+                <canvas id="floor-plot" width="460" height="184" aria-label="Longitudinal loss by update"></canvas></div>
+            </div>
+            <div class="chart-key">Lines show 21-step means. Dots show this step. Drag either log plot to move through time.</div>
+          </div>
+          <div class="table-scroll"><table id="valley-data"><thead><tr><th>Optimizer</th><th><span class="full-head">Target distance</span><span class="short-head">Distance</span></th><th>Loss</th><th class="part"><span class="full-head">Transverse</span><span class="short-head">Wall</span></th><th class="part"><span class="full-head">Longitudinal</span><span class="short-head">Floor</span></th><th class="travel">Path in W</th><th class="travel">Net in W</th><th class="travel">Along floor</th><th class="travel">Across walls</th></tr></thead><tbody id="metrics"></tbody></table></div>
+          <div class="arrival-test">
+            <button type="button" id="inspect-arrival">Compare Exact and Fast YHO at step 1,960 ↓</button>
+            <div id="arrival-steps" hidden>
+              <span id="arrival-question" aria-live="polite">Which ranking changes in three steps?</span>
+              <button type="button" id="advance-three" class="trial-btn">Advance 3 steps →</button>
+            </div>
+          </div>
+          <details><summary>How to read these numbers</summary>
+          <p>Target distance is the larger of the two Euclidean distances to the star at $(1.5,0)$. The table reports instantaneous values. For each sample, add $40(y-0.7\sin(\pi x/1.5))^2$ across the walls and $0.015(x-1.5)^2$ along the floor. The two sample losses sum to the total.</p>
+          <p>Path sums weight step lengths. Net measures the distance from the initial weights. Along the floor we track signed arc length along the centerline between the initial and current $x$. Across the walls we sum absolute changes in the vertical offset from the centerline. We average both output measurements over the two samples.</p></details>
+        </div>
         <!-- Original Repo GIF Fallback Pane -->
         <div class="hero-figure-media" id="hero-pane-gif" style="display: none;">
           <img
-            src="assets/s-valley-paper-warm-walls.gif"
+            data-src="assets/s-valley-paper-warm-walls.gif"
             alt="Three synchronized views of the paper's S-shaped valley experiment comparing Exact YHO, Fast YHO, Muon, SGD, and Sign at matched update RMS."
             width="1440"
             height="760"
@@ -179,7 +221,7 @@
 
         <figcaption class="hero-figure-footer">
           <p class="hero-caption">
-            <strong>Matched-budget traversal down a curved S-shaped valley</strong> (anisotropic inputs, condition number 9, identical update RMS 0.003125, gradient EMA 0.9). Drag the 3D canyon surface to inspect the valley floor from any angle, toggle individual optimizers, or switch camera presets. Paper arrival milestones (both samples within 0.01 of the star):
+            <strong>When do both samples reach the star?</strong> We record the first step when both lie within 0.01 of the target. The two samples share a weight matrix. Their input second moment has condition number 9. <a href="assets/valley.py" download>Reproduce with NumPy ↓</a>
           </p>
           <div class="hero-metrics" aria-label="Target arrival updates">
             <div class="metric-chip">
@@ -197,78 +239,58 @@
           </div>
         </figcaption>
       </figure>
+      <div class="action-row">
+        <a class="btn btn-primary" href="https://arxiv.org/abs/2612.12284">Read Paper ↗</a>
+        <a class="btn" href="https://arxiv.org/pdf/2612.12284">View PDF</a>
+        <a class="btn" href="https://github.com/YihengZhang-dwbh/Fast-YHO">GitHub</a>
+        <button type="button" class="btn" data-copy-target="code-bibtex" title="Copy BibTeX">Cite</button>
+      </div>
     </div>
   </header>
 
   <main>
-    <!-- ====================================================================
-         SECTION 1: CORE THESIS & DEDUCTIVE CHAIN
-         ==================================================================== -->
     <section id="thesis">
-      <div class="container">
-        <span class="section-tag">01 &middot; Core Thesis</span>
-        <h2>Why Equal Step Budgets Produce Wildly Different Progress</h2>
-
-        <div class="tldr-box">
-          <p>
-            <strong>In one paragraph:</strong> In an optimization setting isolated from generalization and data shift, apparent loss plateaus often arise not from approaching a stationary point, but from <strong>transverse canyon oscillations canceling out across steps</strong> while starving a weak, persistent downhill direction. Formalizing how a fixed parameter step budget should protect first-order output descent across <em>every</em> identifiable output axis yields a unique relative descent floor $Z_{\text{YH},\phi}$ whose Sylvester-equation optimum defines <strong>YHO</strong>. Under isotropic inputs at zero signal scale, <strong>Exact Muon emerges uniquely</strong>—explaining why polar orthogonalization wins at matched step budgets even when the downhill direction never aligns with any singular axis and the singular basis rotates at every step. Lifting isotropy yields an input-aware family and an SVD-free practical approximation, <strong>Fast YHO</strong>.
-          </p>
-        </div>
-
-        <p>
-          Existing explanations of Muon often treat polar orthogonalization post hoc—either as a spectral-norm trust-region step or as equalizing static singular values along fixed modes. Those accounts leave a sharper quantitative question unanswered: <strong>at the exact same Frobenius step budget, why does reallocating update directions produce substantially faster multi-step loss reduction even when the persistent downhill direction lies strictly between rotating singular axes?</strong>
-        </p>
+      <div class="container opening">
+        <p>The strongest direction today may contribute almost nothing to tomorrow’s progress.</p>
+        <h2>How do we protect persistent descent before we know which direction will persist?</h2>
       </div>
-
-      <div class="container-wide">
-        <div class="chain-grid">
-          <div class="chain-step">
-            <span class="chain-num">Step 1</span>
-            <h4>Transverse Cancellation</h4>
-            <p>Steep canyon walls trap normalized SGD in a 2-cycle whose transverse steps cancel every two updates, leaving only $2b/\kappa$ net downhill motion.</p>
-          </div>
-          <div class="chain-step">
-            <span class="chain-num">Step 2</span>
-            <h4>Unaligned &amp; Rotating Bases</h4>
-            <p>Proposition 2 proves exact Muon beats SGD by $&gt;\sqrt{3}\times$ on every 2-step window even when the downhill axis never aligns with any singular line.</p>
-          </div>
-          <div class="chain-step">
-            <span class="chain-num">Step 3</span>
-            <h4>Unique Output-Space Floor</h4>
-            <p>Eliminating rank-deficient collapse uniquely selects the shared template $T_\delta$; maximizing $Z_{\text{YH},\phi}$ yields YHO via a Sylvester equation, with Muon &amp; SGD as isotropic endpoints.</p>
-          </div>
-          <div class="chain-step">
-            <span class="chain-num">Step 4</span>
-            <h4>Testable Signatures</h4>
-            <p>The theory predicts hidden plateau descent, early-to-late loss reversal, and <em>net displacement leading loss crossover</em>—tested across chains, 1.34B Qwen2, and 4B training.</p>
-          </div>
-        </div>
+      <div class="container">
+        <span class="section-tag chapter">I &nbsp; / &nbsp; The Illusion</span>
+        <h2>The Valley Dilemma</h2>
+        <p>Imagine watching a training run that seems to have reached a minimum. The gradient is still large, yet the loss hardly changes. Where did all that motion go?</p>
+      </div>
+      <div class="container-wide steps">
+        <article><img src="assets/step1.svg" alt="" width="148" height="72"><h3>Across the walls</h3><p>A steep wall dominates the gradient. One step takes us across the valley. The next can take us right back.</p></article>
+        <article><img src="assets/step2.svg" alt="" width="148" height="72"><h3>Along the floor</h3><p>A much weaker slope keeps pointing downhill. Even a small move in that direction can accumulate.</p></article>
+        <article><img src="assets/step3.svg" alt="" width="148" height="72"><h3>A limited step</h3><p>Longer steps risk instability. Shorter steps calm the oscillation but can slow the journey along the floor.</p></article>
+      </div>
+      <div class="container" id="orthogonalization">
+        <h3>Which part of a step survives?</h3>
+        <p>Once stability limits the length of a step, we can still change where it goes. We call this view <strong>stability-constrained traversal</strong>.</p>
+        <p><a href="https://kellerjordan.github.io/posts/muon/">Keller Jordan</a> suggested that Muon amplifies rare but useful directions. In a valley we can ask exactly what makes a weak direction useful. After two steps, how much of its contribution to lower loss survives?</p>
       </div>
     </section>
 
-    <!-- ====================================================================
-         SECTION 2: INTERACTIVE LAB 1 — TWO-SAMPLE CANYON & ROTATING BASIS
-         ==================================================================== -->
     <section id="canyon-lab">
       <div class="container">
-        <span class="section-tag">02 &middot; Interactive Lab I &middot; Propositions 1 &amp; 2</span>
-        <h2>Transverse Cancellation &amp; Rotating Singular Axes</h2>
-        <p>
-          A single sample $Wx$ yields a rank-1 gradient where exact Muon and normalized SGD coincide. With just two samples $x_1=e_1, x_2=e_2$ and shared $W \in \mathbb{R}^{2\times 2}$ under $f(y) = \frac{\kappa}{2}(h_\perp^\top y)^2 + \frac{b}{\sqrt{2}} h_\parallel^\top y$, both methods take steps of <strong>identical Frobenius length $\eta$</strong> and recover their transverse wall energy every two updates—yet exact Muon converts far more budget into persistent downhill motion.
-        </p>
-
-        <div class="theorem-card">
-          <span class="theorem-label">Propositions 1 &amp; 2 (Matched-Budget Two-Step Speedup)</span>
-          <p style="margin-bottom: 0.6rem;">
-            <strong>Aligned two-cycle (Prop. 1):</strong> For $\eta\kappa &gt; 2b$ starting at $x_0 = \sqrt{\eta^2/4 - b^2/\kappa^2}$, both methods preserve transverse wall energy every two steps, giving
-          </p>
-          <div class="math-display">
-            $$L_t - L_{t+2} = \begin{cases} 4b^2/\kappa &amp; \text{Normalized SGD}, \\ \sqrt{2}\,\eta b &amp; \text{Exact Muon}, \end{cases} \qquad \frac{\Delta_2 L^{\text{Muon}}}{\Delta_2 L^{\text{SGD}}} = \frac{\eta\kappa}{2\sqrt{2}\,b}.$$
-          </div>
-          <p style="margin-top: 0.6rem; margin-bottom: 0;">
-            <strong>Rotating, unaligned basis (Prop. 2):</strong> Starting at $W_0 = \bigl(\begin{smallmatrix}\sqrt{3}/4 &amp; 1/2 \\ 0 &amp; 0\end{smallmatrix}\bigr)$ with $\kappa=1, b=1/4, \eta=\sqrt{2}$, the downhill line never coincides with any left singular axis and the singular frame turns every step ($+15^\circ \to -11.9^\circ$ on step 1), yet $\Delta_2 L^{\text{Muon}}_t / \Delta_2 L^{\text{SGD}}_t &gt; \sqrt{3}$ on every window (first window $\approx 1.943\times$).
-          </p>
+        <span class="section-tag">Two samples &nbsp; / &nbsp; One shared matrix</span>
+        <h2>Give both optimizers two steps</h2>
+        <p>Normalized SGD maximizes the immediate linear decrease for a given step length. Can Muon give up some of that advantage and still lower the loss more?</p>
+        <div id="two-steps" class="duel">
+          <div><strong>0.00625</strong><span>Normalized SGD</span></div>
+          <div><strong>0.025</strong><span>Exact Muon</span></div>
+          <p><b>4× the loss reduction.</b> Same start, same step length. In this straight valley both return to their starting wall energy, so every bit of the difference comes from motion along the floor.</p>
         </div>
+        <p>Now rotate the gradient’s singular axes. The downhill direction can lie between them at every step. Even as the axes turn and wall energy no longer resets exactly for Muon, its two-step loss reduction is still more than $\sqrt 3$ times SGD’s in our second construction.</p>
+        <details class="math-note">
+          <summary>See the two constructions and the exact threshold</summary>
+          <p>For a single sample the nonzero weight gradient has rank one, so exact Muon and normalized SGD coincide. Take two inputs $e_1,e_2$ with outputs $y_i=We_i$ and sum the same loss on both samples.</p>
+          $$f(y)=\frac{\kappa}{2}(h_\perp^\top y)^2+\frac{b}{\sqrt 2}h_\parallel^\top y.$$
+          <p><strong>Proposition 1.</strong> In the aligned valley, $\eta\kappa&gt;2b$ gives a nonzero two-cycle start $x_0=\sqrt{\eta^2/4-b^2/\kappa^2}$. Both methods recover their initial wall energy in two steps.</p>
+          $$\Delta_2 L_{\rm SGD}=4b^2/\kappa,\quad \Delta_2 L_{\rm Muon}=\sqrt 2\,\eta b.$$
+          <p>Muon wins exactly when $\eta\kappa&gt;2\sqrt{2}\,b$. The example above uses $\kappa=80$, $b=1/\sqrt8$ and $\eta=.05$. <a href="#canyon-widget" id="try-prop">Load the aligned example</a> or <a href="assets/valley_figure.png">see Figure 1</a>.</p>
+          <p><strong>Proposition 2.</strong> Set $\kappa=1$, $b=1/4$, $\eta=\sqrt2$ and $W_0=\bigl(\begin{smallmatrix}\sqrt3/4 &amp; 1/2 \\ 0 &amp; 0\end{smallmatrix}\bigr)$ in the paper’s bases. The first two left singular frames differ by about $26.9^\circ$. The actual loss-drop ratio is about $1.943$ in the first window and strictly greater than $\sqrt3$ in every two-step window.</p>
+        </details>
       </div>
 
       <div class="container-wide">
@@ -276,18 +298,26 @@
           <div class="lab-header">
             <div class="lab-title-wrap">
               <span class="lab-badge">Live Browser Simulation</span>
-              <h3>Two-Sample Valley &amp; Rotating Left Singular Frame</h3>
-              <p>Exact full-batch gradients, zero momentum, identical Frobenius step budget $\eta$. Toggle presets to inspect the 2-cycle, early-to-late reversal, or Proposition 2's rotating singular basis.</p>
+              <h3>Which optimizer would you choose after one step?</h3>
+              <p>Both use exact gradients, no momentum and the same step length $\eta$. Start higher on the wall to see how the first step can change your answer.</p>
             </div>
           </div>
 
           <div class="preset-row" role="group" aria-label="Canyon presets">
             <span class="preset-label">Presets:</span>
-            <button type="button" class="preset-btn active" data-canyon-preset="prop2">Prop. 2: Rotating Singular Basis</button>
-            <button type="button" class="preset-btn" data-canyon-preset="prop1">Prop. 1: Aligned 2-Cycle (Fig. 1c)</button>
-            <button type="button" class="preset-btn" data-canyon-preset="reversal">Prop. 1: Early-to-Late Reversal</button>
+            <button type="button" class="preset-btn active" data-canyon-preset="reversal">First step vs. second</button>
+            <button type="button" class="preset-btn" data-canyon-preset="prop1">Aligned cycle · Prop. 1</button>
+            <button type="button" class="preset-btn" data-canyon-preset="prop2">Rotating axes · Prop. 2</button>
           </div>
 
+          <div id="regime" class="regime"></div>
+          <div id="two-step-trial" class="trial" hidden>
+            <div aria-live="polite">
+              <strong id="trial-title">Loss reduction after one step</strong>
+              <div class="trial-readings"><span>Normalized SGD <b id="trial-sgd"></b></span><span>Exact Muon <b id="trial-muon"></b></span></div>
+            </div>
+            <button type="button" class="trial-btn" id="trial-next">Take the second step →</button>
+          </div>
           <div class="lab-body">
             <div class="lab-grid-2">
               <div class="canvas-panel">
@@ -299,13 +329,13 @@
                 <div class="legend-row">
                   <span class="legend-item"><span class="legend-swatch" style="background: var(--c-sgd);"></span>Normalized SGD</span>
                   <span class="legend-item"><span class="legend-swatch" style="background: var(--c-muon);"></span>Exact Muon</span>
-                  <span class="legend-item" id="legend-singular"><span class="legend-swatch" style="background: #d97706;"></span>Muon left singular axes (rotating)</span>
+                  <span class="legend-item" id="legend-singular"><span class="legend-swatch" style="background: #d97706;"></span>Muon left singular axes</span>
                 </div>
               </div>
 
               <div class="canvas-panel">
                 <div class="canvas-panel-head">
-                  <span>Loss Trajectory &amp; Step-Budget Accounting</span>
+                  <span>Loss by step</span>
                   <span class="canvas-panel-sub" id="canyon-angle-readout">Angle to downhill: 15.0°</span>
                 </div>
                 <canvas id="canyon-loss-canvas" width="460" height="205"></canvas>
@@ -325,7 +355,7 @@
                       <td id="r-muon-path">0.0000</td>
                     </tr>
                     <tr>
-                      <td>Net downhill advance ($-\Delta z$)</td>
+                      <td>Downhill ($-\Delta z$)</td>
                       <td id="r-sgd-z">0.0000</td>
                       <td id="r-muon-z">0.0000</td>
                     </tr>
@@ -336,7 +366,7 @@
                     </tr>
                     <tr>
                       <td>Muon / SGD loss-drop ratio</td>
-                      <td colspan="2" id="r-ratio" style="font-weight: 700; color: var(--c-muon);">—</td>
+                      <td colspan="2" id="r-ratio" style="font-weight: 700; color: var(--c-muon);"> · </td>
                     </tr>
                   </tbody>
                 </table>
@@ -388,87 +418,101 @@
       </div>
     </section>
 
-    <!-- ====================================================================
-         SECTION 3: FIRST-PRINCIPLES DEDUCTIVE DERIVATION
-         ==================================================================== -->
     <section id="derivation">
       <div class="container">
-        <span class="section-tag">03 &middot; First-Principles Derivation</span>
-        <h2>Why $T_\delta$ and Exact Muon Are Forced by Geometry</h2>
-        <p>
-          Rather than postulating polar orthogonalization up front, Output-Space Descent Shaping asks a coordinate-free question at a linear layer $Y = WX$ (with input second moment $\Sigma_x = XX^\top/N$ and batch gradient $G = \frac{1}{N}\sum_i g_i x_i^\top$): under a fixed parameter budget $\|U\|_F = 1$, a step shifts outputs along unit axis $h$ by RMS $(h^\top U \Sigma_x U^\top h)^{1/2}$ and achieves first-order loss decrease $D_h(U) = h^\top U G^\top h$. Since the persistent downhill direction $h$ is unknown in advance, how do we construct a non-degenerate worst-axis objective?
-        </p>
-
-        <div class="deduction-steps">
-          <div class="deduction-item">
-            <div class="deduction-badge">1</div>
-            <div>
-              <h4>Naive axis-wise normalization collapses under rank deficiency (Appendix B.1)</h4>
-              <p>
-                On a single fixed axis $h$, the maximum first-order decrease at unit output RMS is $\sqrt{h^\top C h}$, where $C = G\Sigma^{-1}G^\top$. Yet normalizing $h^\top U G^\top h$ by $\sqrt{h^\top C h}$ fails whenever $G$ is rank-deficient: near a null axis $h_\pm = (a, \pm\sqrt{1-a^2})^\top$, the denominator vanishes linearly in $a$ while signal-supported descent scales quadratically, forcing $\sup_{\|U\|_F=1}\inf_{G^\top h \neq 0} \frac{h^\top U G^\top h}{\sqrt{h^\top C h}} = 0$.
-              </p>
-            </div>
-          </div>
-
-          <div class="deduction-item">
-            <div class="deduction-badge">2</div>
-            <div>
-              <h4>The eigenbasis of $C$ uniquely yields an intrinsic shared template $T_\delta$ (Appendix B.2–B.3)</h4>
-              <p>
-                Instead of comparing against separate per-axis optima, assemble a <em>single shared reference matrix</em> $V$ from single-axis optima on an orthonormal basis $\{q_j\}$. For general $\{q_j\}$, output displacements remain correlated with cross-moment $q_i^\top C q_j / (d_i d_j)$. <strong>The eigenbasis of $C = G\Sigma^{-1}G^\top$ is the unique basis making $V_0 \Sigma V_0^\top$ the orthogonal projector onto $\operatorname{range}(C)$</strong>—giving unit feature displacement RMS on <em>every</em> unit vector in the signal space (including oblique mixtures) independently of basis rotations. Adding a scalar budget reserve with scale $\delta \ge 0$ yields the unique smooth reference and quadratic template:
-              </p>
-              <div class="math-display">
-                $$V_\delta = (C + \delta^2 I)^{-1/2} G \Sigma^{-1}, \qquad T_\delta = V_\delta G^\top = C(C + \delta^2 I)^{-1/2} \quad (T_0 = C^{1/2}).$$
-              </div>
-            </div>
-          </div>
-
-          <div class="deduction-item">
-            <div class="deduction-badge">3</div>
-            <div>
-              <h4>Maximizing the relative descent floor $Z_{\text{YH},\phi}$ uniquely produces YHO &amp; Muon (Theorem 1)</h4>
-              <p>
-                Comparing $U$ against $T_\phi$ across all identifiable output axes defines the relative descent floor $Z_{\text{YH},\phi}(U; G, \Sigma) = \inf_{\|h\|_2=1,\, G^\top h \neq 0} \frac{h^\top U G^\top h}{h^\top T_\phi h}$, equivalently the largest $z \ge 0$ such that $\operatorname{sym}(UG^\top) \succeq z T_\phi$.
-              </p>
-            </div>
-          </div>
+        <span class="section-tag chapter">II &nbsp; / &nbsp; The Principle</span>
+        <h2>Where should we protect descent?</h2>
+        <p>In <a href="https://doi.org/10.1609/aaai.v39i21.34421">HVAdam</a> we introduced the Valley Dilemma and tried to recover a hidden downhill direction from successive gradients. But the valley can bend while the estimate is still forming. Can we protect that direction before we identify it?</p>
+        <p>Start with a linear layer. A single update moves each sample according to its input. Two weight steps of equal length can therefore produce very different motion at the output.</p>
+        <div class="forward">
+          <div><small>Inputs</small>$X$</div><span>→</span>
+          <div><small>Layer outputs</small>$WX$</div><span>→</span>
+          <div><small>Output change</small>$\Delta W X$</div>
         </div>
-
-        <div class="theorem-card">
-          <span class="theorem-label">Theorem 1 (Optimal Output-Space Descent Shaping — YHO)</span>
-          <p style="margin-bottom: 0.5rem;">
-            Let $G \in \mathbb{R}^{m\times n}$ be nonzero, $\Sigma \succ 0$, and $H = GG^\top$. Let $Y \in \mathbb{R}^{m\times m}$ be the unique symmetric solution of the Sylvester equation
-          </p>
-          <div class="math-display">
-            $$\frac{YH + HY}{2} = T_\phi, \qquad Yh = 0 \quad \forall\, h \in \ker G^\top.$$
-          </div>
-          <p style="margin-top: 0.5rem; margin-bottom: 0;">
-            Under $\|U\|_F = 1$, the <strong>unique global maximizer</strong> of $Z_{\text{YH},\phi}$ is $U_\star = YG / \|YG\|_F$ with optimal floor $Z_{\text{YH},\phi}(U_\star) = 1/\|YG\|_F &gt; 0$. On the isotropic edge ($\Sigma = bI$), singular weights scale as $s_j / \sqrt{s_j^2 + b\delta^2}$: <strong>$\delta = 0$ uniquely recovers Exact Muon</strong> ($U_M = PR^\top/\sqrt{r}$, with $U_M G^\top = \sqrt{b/r}\,T_0$ equal across every oblique axis), and <strong>$\delta \to \infty$ converges to Normalized SGD</strong>.
-          </p>
+        <p>Take a step $\Delta W=-\eta U$ with $\|U\|_F=1$. Read the resulting motion along an output axis $h$. For weight gradient $G$, the signed contribution to linearized loss reduction per unit step is</p>
+        $$D_h(U)=h^\top UG^\top h.$$
+        <p>Which axis deserves protection? Any axis with signal could carry persistent descent. We choose one reference update for the whole layer and ask how much of its descent each axis receives. The smallest fraction tells us where the protection is weakest.</p>
+        <h3>Output-Space Descent Shaping</h3>
+        <p>Choose the update that raises this minimum as high as possible. We call the minimum the <strong>output-space directional floor</strong>.</p>
+        <div class="objective">
+          $$\max_{\|U\|_F=1}\ \underbrace{\inf_{\|h\|=1,\,G^\top h\ne0}\frac{D_h(U)}{h^\top T_\delta h}}_{Z_{\rm YH}(U)}$$
         </div>
-
-        <h3>From Exact YHO to Fast YHO: Algebraic Geometry &amp; Trade-Offs</h3>
-        <p>
-          Solving the Sylvester equation finds the minimum-Frobenius-norm update achieving response $T_\delta$. Because the shared reference $V_\delta$ already delivers the exact same signed response $V_\delta G^\top = T_\delta$, <strong>Fast YHO</strong> normalizes $V_\delta$ directly without solving a Sylvester equation:
-        </p>
-        <div class="math-display">
-          $$U_{\text{fast}} = \operatorname{normalize}_F\!\left[(G\Sigma^{-1}G^\top + \delta^2 I)^{-1/2} G\Sigma^{-1}\right], \qquad \Sigma \propto (1-\epsilon)\frac{\Sigma_x}{\|\Sigma_x\|_F} + \epsilon\frac{I_n}{\sqrt{n}}.$$
+        <p>One reference supplies the denominator for every axis. The signal scale $\delta$ controls how much motion it assigns to weak signals. At $\delta=0$, every unit axis in the signal space receives one unit of output RMS in the chosen input metric. Increasing $\delta$ reduces that allocation most for the weakest signals.</p>
+        <p>To compare updates, we hold the gradient, input metric, template and step budget fixed.</p>
+        <details class="math-note">
+          <summary>Why share a reference? A two-dimensional example</summary>
+          <p>Suppose $G=\operatorname{diag}(1,0)$ and the inputs are isotropic with second moment $I$. The best separate descent on either $h_\pm=(a,\pm\sqrt{1-a^2})^\top$ at unit axis RMS is $a$ for $0&lt;a&lt;1$.</p>
+          <p>For any shared $U$, the two descents average to $a^2 U_{11}$. At least one axis gets at most $a^2$, so its fraction of the separate optimum is at most $a$. Taking $a$ toward zero collapses even the best floor to zero. Using the same reference $V_0=G$ gives $a^2$ on both axes. The update $U=G$ then achieves a ratio of one on every axis with signal.</p>
+        </details>
+        <details class="math-note">
+          <summary>Build the template from the input geometry</summary>
+          <p>Let $\Sigma$ be a positive definite input metric and set $C=G\Sigma^{-1}G^\top$. On each eigenaxis of $C$ with positive eigenvalue $\sigma^2$, the maximum descent at unit output RMS is $\sigma$. Combining those optimal rows gives $V_0\Sigma V_0^\top$ equal to the projector onto the signal space. The unit RMS thus extends to every mixture of these axes.</p>
+          <p>For a positive signal scale $\delta$ we choose the smooth allocation $\sigma/\sqrt{\sigma^2+\delta^2}$. It reduces the reference motion on very weak axes. This gives</p>
+          $$V_\delta=(C+\delta^2 I)^{-1/2}G\Sigma^{-1},\qquad T_\delta=V_\delta G^\top.$$
+          <p>At $\delta=0$ the inverse acts on the signal support and $T_0=C^{1/2}$.</p>
+        </details>
+        <h3 id="singular-values">What happens with isotropic inputs?</h3>
+        <p>Set $\Sigma=bI$ with $b&gt;0$ and $\delta=0$. Write the rank-$r$ gradient in compact form $G=P\,\mathrm{diag}(s_j)R^\top$, keeping only $s_j&gt;0$. The template becomes $T_0=(GG^\top/b)^{1/2}$.</p>
+        <p>Look along one left singular vector $p_j$, paired with the right singular vector $r_j$. Since $G^\top p_j=s_j r_j$, the fraction of reference descent on this axis is</p>
+        <div class="cancellation">
+          $$\frac{D_{p_j}(U)}{p_j^\top T_0 p_j}
+          =\frac{\textcolor{#b04424}{s_j}\,p_j^\top U r_j}{\textcolor{#b04424}{s_j}/\sqrt b}
+          =\sqrt b\,p_j^\top U r_j.$$
+          <strong>The singular values cancel.</strong>
         </div>
-
-        <div class="remark-box">
-          <strong>Geometric Interpretation &amp; Relation to Input Whitening:</strong> At $\delta = 0$, factoring $\Sigma^{-1} = LL^\top$ gives $V_0 = \operatorname{polar}_{\text{supp}}(GL)L^\top$. Algebraically, this is equivalent to reparameterizing the layer in whitened input coordinates $\tilde{x} = \Sigma^{-1/2}x$, taking a standard Muon polar step in $\tilde{W}$-space, and mapping back with Frobenius renormalization. Unlike Exact YHO, Fast YHO can spend Frobenius norm outside the gradient row space ($R_\perp$), retaining a fraction $\|YG\|_F / \|V_\delta\|_F$ of the optimal floor; it strictly exceeds Muon's floor if and only if $\sqrt{r}\,\lambda_{\max}(S^{-1/2}TS^{-1/2}) &gt; \|V_0\|_F$ (Eq. 10)—a condition that holds in <strong>100%</strong> of tested deep-chain states and <strong>32/36</strong> frozen TinyGPT audits (Appendix B.4), though reversals are mathematically possible and can be inspected directly in the playground below.
+        <p>Strong and weak modes now compete on equal terms. The matrices $p_jr_j^\top$ are orthonormal under the Frobenius inner product. Their squared components can use at most the entire step.</p>
+        $$\sum_{j=1}^{r}(p_j^\top U r_j)^2\le\|U\|_F^2=1.$$
+        <p>How large can the smallest component be? If all $r$ exceeded $1/\sqrt r$, we would overspend. The only way to reach that bound is to give each component exactly $1/\sqrt r$. That uses the full budget. Summing the $r$ components gives</p>
+        <div class="reveal" id="muon">
+          $$U^\star=\frac{1}{\sqrt r}PR^\top$$
+          <h2>And there it is. <em>Muon.</em></h2>
         </div>
+        <h3>What about directions between the axes?</h3>
+        <p>The $r$ singular axes alone put an upper bound of $\sqrt{b/r}$ on the floor over <em>all</em> directions. To see whether this update attains it, multiply by $G^\top$.</p>
+        $$U^\star G^\top
+        =\frac{P\,\mathrm{diag}(s_j)P^\top}{\sqrt r}
+        =\sqrt{\frac br}\,T_0.$$
+        <p>The entire response is proportional to the template. Read it along <strong>any output direction</strong> $h$ with $G^\top h\ne0$.</p>
+        $$\frac{h^\top U^\star G^\top h}{h^\top T_0h}
+        =\sqrt{\frac br}.$$
+        <p>Every identifiable direction reaches the same fraction. This proves that exact Muon uniquely maximizes the floor. Even when the singular frame turns, the downhill direction in <a href="#canyon-widget" id="try-rotating">the rotating valley</a> keeps this protection at each step.</p>
+        <a class="math-jump" href="#floor-view" id="try-muon">Load the Muon endpoint and see its score at every angle ↓</a>
+        <div class="duality">
+          <div><small><a href="https://jeremybernste.in/writing/deriving-muon">Bernstein’s duality derivation ↗</a></small>
+            $$\max_{\|U\|_{\rm RMS\to RMS}\le 1}\langle G,U\rangle_F$$
+            <p>Bound the operator norm. Maximize total linearized descent.</p></div>
+          <div><small>Output-Space Descent Shaping</small>
+            $$\max_{\|U\|_F\le 1} Z_{\rm YH}(U)$$
+            <p>Bound the weight step. Maximize the fraction protected on the worst axis.</p></div>
+        </div>
+        <p>Two design principles recover the same polar direction on the signal support. Keeping the metric isotropic and increasing $\delta$ continuously shifts our solution toward normalized SGD.</p>
+        <h2 class="turn">But what if the inputs are not isotropic?</h2>
+        <p>In the opening valley, the mean squared input along one principal axis is nine times that along the other. A weight step that ignores that difference can leave an output direction poorly served.</p>
+        <p>Use the input second moment $\Sigma_x=XX^\top/N$ to shape the reference. The same optimization problem now gives <strong>YHO</strong>. The parameter $\epsilon$ controls how much of the observed input geometry enters the metric.</p>
+        $$\Sigma=(1-\epsilon)\frac{\Sigma_x}{\|\Sigma_x\|_F}+\epsilon\frac{I_n}{\sqrt n}.$$
+        <details class="math-note">
+          <summary>Theorem 1 · Solve for the unique maximizing update</summary>
+          <p>For $G\ne0$ and $\Sigma\succ0$, write $H=GG^\top$. Solve the Sylvester equation for the unique symmetric $Y$ vanishing on $\ker G^\top$.</p>
+          $$\frac{YH+HY}{2}=T_\delta,\quad U_\star=\frac{YG}{\|YG\|_F}.$$
+          <p>The optimal floor is $1/\|YG\|_F$. Under isotropy the singular weights are proportional to $s_j/\sqrt{s_j^2+b\delta^2}$, which gives the two endpoints above.</p>
+        </details>
+        <h3>A shortcut to Fast YHO</h3>
+        <p>Exact YHO finds the least expensive way to realize the template before normalization. The shared reference already realizes it. Normalizing the reference directly skips the matrix equation.</p>
+        $$U_{\rm fast}=\operatorname{normalize}_F\!\left[(G\Sigma^{-1}G^\top+\delta^2 I)^{-1/2}G\Sigma^{-1}\right].$$
+        <details class="math-note">
+          <summary>How much of the optimal floor survives?</summary>
+          <p>With exact matrix functions and input metric condition number $\kappa$, the retained fraction equals the cosine between the two updates.</p>
+          $$\frac{2\sqrt\kappa}{1+\kappa}\le\frac{Z_{\rm YH}(U_{\rm fast})}{Z_{\rm YH}(U_\star)}=\frac{\|YG\|_F}{\|V_\delta\|_F}\le1.$$
+          <p>At zero scale, factor $\Sigma^{-1}=LL^\top$ and use $V_0=\operatorname{polar}_{\rm supp}(GL)L^\top$. Fast YHO can spend budget outside the gradient row space. It beats Muon’s floor exactly when $\sqrt r\,\lambda_{\max}(S^{-1/2}T_0 S^{-1/2})&gt;\|V_0\|_F$, with $S=(GG^\top)^{1/2}$ and inverses on the signal support. Try the reversal example below.</p>
+        </details>
       </div>
     </section>
 
-    <!-- ====================================================================
-         SECTION 4: INTERACTIVE LAB 2 — SYLVESTER & CONTROL PLANE PLAYGROUND
-         ==================================================================== -->
     <section id="sylvester-lab">
       <div class="container">
-        <span class="section-tag">04 &middot; Interactive Lab II</span>
+        <span class="section-tag">Interactive lab &nbsp; / &nbsp; One scoring template</span>
         <h2>How much descent does each output direction receive?</h2>
-        <p>Four updates use the same gradient and Frobenius step length. Choose how to generate YHO and Fast YHO, then score all four updates against one shared descent template. The lowest point on each curve is that update's directional floor.</p>
+        <p>Four updates share a gradient, step length and scoring template. The lowest point on each curve is that update’s directional floor. Try the Muon endpoint to see the flat score. Lock the template to compare different updates on the same scale.</p>
       </div>
 
       <div class="container-wide">
@@ -509,12 +553,15 @@
                   <span>Score against one shared template</span>
                   <output class="canvas-panel-sub" id="score-readout"></output>
                 </div>
-                <p class="floor-help">These settings define the denominator $h^\top T_\delta h$ used in all four rows. The default is ε = 0.05, δ = 0.</p>
+                <div class="score-mode" role="group" aria-label="Scoring template control">
+                  <button type="button" class="preset-btn active" id="follow-score" aria-pressed="true">Follow generation</button>
+                  <button type="button" class="preset-btn" id="lock-score" aria-pressed="false">Lock scoring template</button>
+                </div>
+                <p class="floor-help" id="mode-help" aria-live="polite"></p>
                 <div class="floor-number-controls">
                   <label for="score-eps">Input mixing ε <input id="score-eps" type="number" min="0" max="1" step="0.01" value="0.05"></label>
                   <label for="score-delta">Signal scale δ <input id="score-delta" type="number" min="0" max="50" step="0.05" value="0"></label>
                 </div>
-                <button type="button" class="preset-btn" id="match-score">Copy generation settings</button>
               </div>
             </div>
 
@@ -533,7 +580,7 @@
               </label>
             </div>
 
-            <div class="canvas-panel floor-results">
+            <div class="canvas-panel floor-results" id="floor-view">
               <div class="canvas-panel-head">
                 <span>Worst-axis scores $Z_{\text{YH}}$</span>
               </div>
@@ -580,100 +627,43 @@
          ==================================================================== -->
     <section id="validation">
       <div class="container">
-        <span class="section-tag">05 &middot; Controlled Mechanistic Validation</span>
-        <h2>Testing Four Predictions Across Scales at Matched Budgets</h2>
-        <p>
-          Rather than comparing mismatched hyperparameter budgets, every experiment below starts from the <strong>exact same weights</strong>, processes the <strong>exact same batches in the exact same order</strong>, and holds the <strong>applied parameter update RMS fixed</strong> across optimizers—isolating four concrete predictions of stability-constrained traversal.
-        </p>
-      </div>
-
-      <div class="container-wide">
-        <div class="sig-grid">
-          <!-- Prediction 1 -->
-          <article class="sig-card">
-            <div>
-              <div class="sig-tag">Prediction P1 &middot; 64-Layer Linear Chain</div>
-              <h3>A Single Frozen Direction Lowers Loss at All 500 Held-Out Plateau States</h3>
-              <p>
-                On a nonconvex width-32, 64-layer chain plateau where consecutive SGD updates have median cosine <strong>&minus;0.99973</strong>, projecting out the 63-dimensional fluctuation subspace of 64 prior gradients yields one frozen residual direction. Evaluated at the original step RMS across the next 500 SGD states (without altering the trajectory), it lowers actual loss at <strong>every single state</strong>; the mean-gradient control flips sign at all 499 transitions and increases loss by +0.02155 on average. Exchanging SGD/Muon components grouped by pre-switch sign explains ~2/3 of the tail-loss gap, and midpoint averaging preserves 79.0% / 78.7% of the gap.
-              </p>
-            </div>
-            <div class="stat-strip">
-              <div class="stat-box">
-                <span class="stat-big" style="color: var(--c-exact-yho);">500 / 500</span>
-                <span class="stat-desc">States lowered by one frozen residual direction (CV = 1.01%)</span>
-              </div>
-              <div class="stat-box">
-                <span class="stat-big">66.6% / 66.0%</span>
-                <span class="stat-desc">SGD&ndash;Muon tail gap explained by pre-switch component exchange</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Prediction 2 -->
-          <article class="sig-card">
-            <div>
-              <div class="sig-tag">Prediction P2 &middot; Displacement-Before-Loss Signature</div>
-              <h3>Net Displacement Leads Thousands of Steps Before Loss Crosses Over</h3>
-              <p>
-                Redirecting budget away from immediate steep-wall reduction creates a short-term loss penalty while accelerating persistent displacement along the valley floor. In 12,000-step chain continuations from a shared SGD checkpoint, stronger whitening ($\epsilon = 10^{-4}$) already moves farther at step 2,000 (7.50 vs 7.07) despite 34.9% higher loss (at step 12, initial transverse wall residual accounts for 88.0% of the gap), then overtakes $\epsilon = .025$ at step <strong>8,389</strong> and ends <strong>55.7% lower</strong>. The same signature repeats in 24k-step 1.34B Qwen2 continuations: $\epsilon = .001$ leads in displacement by +13.7% at step 16,900 before taking the sustained loss lead at step <strong>22,149</strong> (&ge;5,249 steps later).
-              </p>
-            </div>
-            <div class="stat-strip">
-              <div class="stat-box">
-                <span class="stat-big" style="color: var(--c-fast-yho);">Step 8,389</span>
-                <span class="stat-desc">64-layer chain crossover after early +34.9% wall-cost lag</span>
-              </div>
-              <div class="stat-box">
-                <span class="stat-big" style="color: var(--c-fast-yho);">&ge; 5,249 steps</span>
-                <span class="stat-desc">1.34B Qwen2 displacement lead before sustained loss crossover</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Prediction 3 -->
-          <article class="sig-card">
-            <div>
-              <div class="sig-tag">Prediction P3 &middot; 1.34B Qwen2 Plateaus (Zero Momentum)</div>
-              <h3>Breaking Isotropy Recovers Descent at All 7 Matched Checkpoints</h3>
-              <p>
-                From seven plateau checkpoints detected along a single 22-layer Qwen2 Muon run (OpenWebText-100K, matched 5&times;10<sup>&minus;4</sup> hidden-matrix RMS, zero hidden momentum, frozen checkpoint input metric), <strong>all five tested $\epsilon$ settings</strong> lower tail training loss relative to continuing Muon at every checkpoint. With the selected common setting $\epsilon = .025$, Fast YHO reduces final-500 training cross-entropy by <strong>0.050&ndash;0.061 nats</strong> while increasing hidden-weight net displacement by <strong>7.8%&ndash;13.3%</strong>. Over 24k continuation steps from step 4,900, YHO arms lower final-500 mean loss by 0.174&ndash;0.212 versus Muon.
-              </p>
-            </div>
-            <div class="stat-strip">
-              <div class="stat-box">
-                <span class="stat-big" style="color: var(--c-exact-yho);">7 / 7</span>
-                <span class="stat-desc">Checkpoints improved across all five tested $\epsilon$ values</span>
-              </div>
-              <div class="stat-box">
-                <span class="stat-big">1.25&ndash;1.26&times;</span>
-                <span class="stat-desc">Step time vs. Muon on H100 NVL (frozen metric, App. E.5)</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Prediction 4 -->
-          <article class="sig-card">
-            <div>
-              <div class="sig-tag">Prediction P4 &middot; 3.98B Decoder From Initialization</div>
-              <h3>Early Cost &amp; Later Gain Persist Under Momentum and Cosine Decay</h3>
-              <p>
-                Training the same 3.98B decoder from identical weights on 81.92M OpenWebText tokens over 20,000 updates (Nesterov momentum 0.95, WD 0.1, peak LR 0.001 with cosine decay, direction RMS 0.2; Fast YHO $\epsilon = .025$, EMA 0.98, Cholesky refresh every 32 steps): Fast YHO starts <strong>+0.3224 higher</strong> over the first 500 updates, crosses over at update <strong>2,216</strong>, and ends at <strong>3.791 vs. 4.027</strong> trailing-500 training cross-entropy. At matched cumulative training time on H100 NVL, Fast YHO leads continuously from <strong>10.18 h</strong> through Muon's 12.65 h finish (gap 0.1300; full 20k run takes 14.82 h, ~1.17&times;). On 128 held-out sequences, final perplexity is <strong>52.01 vs. 53.57</strong>.
-              </p>
-            </div>
-            <div class="stat-strip">
-              <div class="stat-box">
-                <span class="stat-big" style="color: var(--c-fast-yho);">Step 2,216</span>
-                <span class="stat-desc">Crossover after +0.3224 early training-loss cost</span>
-              </div>
-              <div class="stat-box">
-                <span class="stat-big">52.01 vs 53.57</span>
-                <span class="stat-desc">Held-out perplexity (128 seqs); train CE 3.791 vs 4.027</span>
-              </div>
-            </div>
-          </article>
-        </div>
-
+        <span class="section-tag chapter">III &nbsp; / &nbsp; The Predictions</span>
+        <h2>What should we see in training?</h2>
+        <p>Protecting a weak direction can cost some immediate gradient alignment. If that direction keeps contributing, the extra motion can build up long before the loss curve shows a gain. We can look for these events separately.</p>
+        <button class="cam-btn" id="reveal-all">Show all results</button>
+        <article id="probes" class="evidence">
+          <div><button class="copy-link" data-link="probes">Copy link</button><span class="section-tag">01 &nbsp; / &nbsp; 64-layer chain</span></div>
+          <h3>Can a downhill direction hide in an oscillation?</h3>
+          <p>Successive SGD updates have median cosine −0.99973. If they conceal a persistent signal, a direction estimated once should still reduce loss hundreds of steps later.</p>
+          <details class="outcome">
+            <summary>Reveal the result</summary>
+            <h4><strong class="big-result">500 / 500</strong> A single frozen direction lowered loss at every probe.</h4>
+            <p>We removed the fluctuations observed in 64 gradients from their mean and froze the remaining parameter direction. A single step at the original RMS lowered loss at all 500 subsequent SGD states. The frozen mean gradient succeeded at 250. Each probe started from the original trajectory and was discarded.</p>
+            <a href="assets/hidden_direction_ablation.png"><img loading="lazy" src="assets/hidden_direction_ablation.png" alt="Gradient projections and actual changes in loss for the frozen mean and residual directions."></a>
+          </details>
+        </article>
+        <article id="progress" class="evidence">
+          <div><button class="copy-link" data-link="progress">Copy link</button><span class="section-tag">02 &nbsp; / &nbsp; Deep-chain continuation</span></div>
+          <h3>Which moves first, distance or loss?</h3>
+          <p>If more motion survives each step while the walls still dominate loss, a lead in net parameter distance can appear first.</p>
+          <details class="outcome">
+            <summary>Reveal the result</summary>
+            <h4>Motion led first. The loss advantage came later.</h4>
+            <div class="milestones"><div><strong>2,000</strong>Farther from the checkpoint, higher loss</div><div><strong>8,389</strong>Start of the sustained loss lead</div></div>
+            <p>After 2,000 updates from the same deep-chain checkpoint, $\epsilon=10^{-4}$ has moved farther in parameter space than $\epsilon=.025$ (7.50 vs 7.07). Its trailing 500-step loss is still 34.9% higher. It takes the trailing 50-step lead at <strong>8,389</strong> and ends 55.7% lower over the last 500 updates.</p>
+      <a href="assets/sgd_long_crossover.png"><img loading="lazy" src="assets/sgd_long_crossover.png" alt="Long continuation from a shared SGD checkpoint, showing a late crossover."></a>
+          </details>
+        </article>
+        <article id="fast-yho" class="evidence">
+          <div><button class="copy-link" data-link="fast-yho">Copy link</button><span class="section-tag">03 &nbsp; / &nbsp; 1.34B Qwen2</span></div>
+          <h3>Does the same sequence appear in a Transformer?</h3>
+          <p>If the input geometry matters, switching from Muon should uncover more descent. Among the new runs, trusting the input statistics more heavily can buy distance before it buys lower loss.</p>
+          <details class="outcome">
+            <summary>Reveal the result</summary>
+            <h4>A displacement lead at least 5,249 steps before the crossover.</h4>
+            <p>In a 1.34B Qwen2 continuation from step 4,900, frozen $\epsilon=.001$ had moved 13.7% farther than frozen $.025$ by step 16,900. Its sustained trailing 500-step loss lead began at 22,149, <strong>at least 5,249 steps later</strong>. The refreshed branch split from frozen $.001$ at 16,900.</p>
+<a href="assets/qwen_long_crossover.png"><img src="assets/qwen_long_crossover.png" loading="lazy" alt="Qwen2 loss and net parameter displacement up to step 28,900"></a><h4>Seven checkpoints from one Muon run</h4><p>We switched from Muon to Fast YHO at seven checkpoints of one 1.34B Qwen2 run. With zero hidden momentum, the same batches, frozen input factors and hidden update RMS 0.0005, all five tested $\epsilon$ values improved tail training loss at all seven checkpoints. At $.025$ the last 500 updates averaged 0.050 to 0.061 nats lower than Muon. The 24,000-update continuation from step 4,900 ended 0.174 to 0.212 nats lower across the three Fast YHO arms.</p>
+      <a href="assets/qwen_plateau_switch.png"><img loading="lazy" src="assets/qwen_plateau_switch.png" alt="Seven checkpoint comparisons of Muon and Fast YHO."></a><details><summary>See all seven Qwen2 checkpoint pairs</summary>
         <!-- Table 2 reproduction -->
         <div class="data-table-wrap">
           <table class="data-table" aria-label="Seven Qwen2 checkpoint continuation pairs">
@@ -739,16 +729,58 @@
             </tbody>
           </table>
         </div>
+        </details>
+          </details>
+        </article>
+        <article id="training" class="evidence">
+          <div><button class="copy-link" data-link="training">Copy link</button><span class="section-tag">04 &nbsp; / &nbsp; 4B from initialization</span></div>
+          <h3>Does the early cost pay off with momentum?</h3>
+          <p>Nesterov momentum already filters some oscillation. If input geometry adds something further, Fast YHO can trail at the start and then stay ahead, even when we compare at equal training time.</p>
+          <details class="outcome">
+            <summary>Reveal the result</summary>
+            <h4>Behind for the first 500 updates on average. Ahead from step 1,747.</h4>
+            <p>Muon and Fast YHO started from identical weights and processed 327.68M OpenWebText tokens each. Both used Nesterov momentum 0.95, weight decay 0.1 and direction RMS 0.2 before learning-rate scaling. Fast YHO used $\epsilon=.025$, input EMA 0.98 and a 64-step refresh.</p>
+        <p><strong>Equal updates.</strong> Fast YHO trailed by 0.1506 over the first 500 steps, then led on every trailing 500-step training window from <strong>1,747 through 40,000</strong>. At step 20,000 the cosine schedule reached zero. Both runs resumed from their own states and ramped to 0.0001 over 100 steps, then held that rate fixed. Final training cross-entropy averaged <strong>1.9539 vs 2.2837</strong>.</p>
+        <p><strong>Equal training-step time.</strong> In these runs, Fast YHO took a sustained lead at 16.73 hours. When Muon finished at 39.98 hours, Fast YHO had completed 35,484 steps and led by 0.1594 in training cross-entropy (2.1243 vs 2.2837). Fast YHO completed 40,000 steps in 45.11 hours.</p>
+        <a href="assets/moonlight_4b_40k_step_and_time.png"><img loading="lazy" src="assets/moonlight_4b_40k_step_and_time.png" alt="4B training loss by update and loss gap by cumulative training time"></a>
+          </details>
+        </article>
+        <article id="geometry" class="evidence">
+          <div><button class="copy-link" data-link="geometry">Copy link</button><span class="section-tag">05 &nbsp; / &nbsp; 4B input permutation</span></div>
+          <h3>What if we keep the spectrum but scramble the axes?</h3>
+          <p>If matching the geometry to the inputs is what matters, permuting its coordinates should erode the gain even though the permutation preserves the eigenvalues at each refresh.</p>
+          <details class="outcome">
+            <summary>Reveal the result</summary>
+            <h4>The gain disappears under permutation.</h4>
+            <div class="milestones"><div><strong>−0.01504</strong>Fast YHO loss relative to Muon</div><div><strong>+0.01140</strong>Shuffled YHO loss relative to Muon</div></div>
+            <p>Starting at the same 20,000-step Muon checkpoint, we ran 5,000 matched updates. Shuffled YHO applied one fixed permutation per input group to its own evolving metric. Inputs and gradient coordinates kept their original order.</p>
+            <div class="table-scroll"><table><thead><tr><th>Update</th><th>Last 500 steps · Loss</th><th>Net distance in W</th></tr></thead><tbody>
+              <tr><td>Muon</td><td>3.01311</td><td>701.72</td></tr>
+              <tr><td>Shuffled YHO</td><td>3.02451</td><td>704.30</td></tr>
+              <tr><td>Fast YHO</td><td><b>2.99807</b></td><td>789.03</td></tr>
+            </tbody></table></div>
+            <p>Shuffled YHO moved farther than Muon and ended with higher loss. Fast YHO led both controls in all 4,501 trailing 500-step windows at equal step count. In this shorter run Muon still led at its finish time of 4.98 hours (3.0131 vs 3.0512).</p>
+          </details>
+        </article>
+        <div class="closing">
+          <h3>What remains after the oscillation?</h3>
+          <p>The direction that matters most can be hard to recognize while training is under way. Output-Space Descent Shaping gives it a share of the step before we know which direction it is.</p>
+          <a href="#valley">Return to the valley ↑</a>
+        </div>
       </div>
     </section>
 
-    <!-- ====================================================================
-         SECTION 6: PYTORCH QUICK START & IMPLEMENTATION HIGHLIGHTS
-         ==================================================================== -->
     <section id="quickstart">
       <div class="container">
-        <span class="section-tag">06 &middot; Open-Source PyTorch Package</span>
-        <h2>Using Fast-YHO in Practice</h2>
+        <span class="section-tag">Open-source PyTorch package</span>
+        <h2>Reproduce the Results</h2>
+        <ol class="levels">
+        <li><b>Browser</b> <a href="#canyon-lab">Run the two-sample valley</a> and change the slope or starting angle. <a href="#sylvester-lab">Compare directional floors</a> using one scoring template.</li>
+        <li><b>CPU</b> <a download href="assets/valley.py">Download valley.py</a> and run <code>python valley.py</code> with NumPy to export five S-valley trajectories. The <a href="https://arxiv.org/pdf/2612.12284#page=28">deep-chain protocol</a> is in Appendix E. The package does not include that trainer.</li>
+        <li><b>Single GPU</b> The <a href="https://github.com/YihengZhang-dwbh/Fast-YHO">optimizer package</a> includes a small training example. See Appendix E.4 for the TinyGPT comparison. The example does not reproduce the full run.</li>
+        <li><b>Language models</b> <a href="https://arxiv.org/pdf/2612.12284#page=8">Sections 5.3 and 5.4</a> and Appendix E give the settings and measurement windows. The figures below are available for download. Raw training logs and checkpoints are not bundled.</li>
+        </ol>
+        <h3>Using Fast YHO in PyTorch</h3>
         <p>
           The standalone PyTorch implementation (<a href="https://github.com/YihengZhang-dwbh/Fast-YHO" target="_blank" rel="noopener"><code>YihengZhang-dwbh/Fast-YHO</code></a>, MIT License) drops into existing models via temporary forward hooks and supports both zero-scale ($\delta=0$, cached Cholesky or Newton&ndash;Schulz whitening + 5-step BF16 polar iteration) and positive-scale ($\delta &gt; 0$) modes.
         </p>
@@ -765,7 +797,7 @@ optimizer = <span class="fn">FastYHO</span>(
     lr=<span class="num">1e-3</span>, rms=<span class="num">0.2</span>,
     epsilon=<span class="num">0.025</span>, delta=<span class="num">0</span>,
     momentum=<span class="num">0.95</span>, covariance_decay=<span class="num">0.98</span>,
-    whitening_backend=<span class="str">"cholesky"</span>, refresh_every=<span class="num">32</span>,
+    whitening_backend=<span class="str">"cholesky"</span>, refresh_every=<span class="num">64</span>,
 )
 
 optimizer.<span class="fn">zero_grad</span>()
@@ -787,8 +819,8 @@ optimizer.<span class="fn">step</span>()</pre>
             <p>Selects trainable FP32 master linear weights while automatically skipping <code>head</code>, <code>lm_head</code>, and tied embedding projections; supports custom glob exclusions.</p>
           </div>
           <div class="eng-item">
-            <h4>Zero-Overhead Isotropic Mode</h4>
-            <p>Setting <code>epsilon=1</code> skips input capture and whitening completely, reducing cleanly to BF16 five-step Newton&ndash;Schulz Muon under the same interface.</p>
+            <h4>Isotropic mode</h4>
+            <p>Setting <code>epsilon=1</code> and <code>delta=0</code> skips input capture and whitening completely, reducing cleanly to BF16 five-step Newton&ndash;Schulz Muon under the same interface.</p>
           </div>
         </div>
       </div>
@@ -797,22 +829,29 @@ optimizer.<span class="fn">step</span>()</pre>
     <!-- ====================================================================
          SECTION 7: SCOPE, LIMITATIONS & BIBTEX
          ==================================================================== -->
-    <section id="bibtex">
-      <div class="container">
-        <span class="section-tag">07 &middot; Scope, Open Questions &amp; Citation</span>
-        <h2>Boundaries of Current Theory &amp; Experiments</h2>
-
+    <section id="media"><div class="container">
+      <span class="section-tag">Downloads</span><h2>Figures and animations</h2>
+      <p>All three videos use the same trajectories as the interactive replay. The two covers combine the smoothed paths into one guide along the valley and magnify transverse offsets. The markers show where each optimizer placed the first sample at step 1,960.</p>
+      <div class="campaigns">Copy a campaign link
+        <button class="cam-btn" data-channel="x">X</button>
+        <button class="cam-btn" data-channel="zhihu">Zhihu</button>
+        <button class="cam-btn" data-channel="email">Email</button>
+      </div>
+      <div class="downloads"><a href="assets/valley.mp4" download>S-valley · All five<small>MP4 ↓</small></a><a href="assets/sgd-muon.mp4" download>SGD vs Muon<small>MP4 ↓</small></a><a href="assets/muon-yho.mp4" download>Muon vs Exact YHO<small>MP4 ↓</small></a><a href="assets/overview.png" download>The core idea<small>PNG ↓</small></a><a href="assets/cover.svg" download>Website cover · Dark<small>SVG ↓</small></a><a href="assets/cover-light.svg" download>Website cover · Light<small>SVG ↓</small></a><a href="assets/preview.png" download>Social preview · Dark<small>PNG ↓</small></a><a href="assets/preview-light.png" download>Social preview · Light<small>PNG ↓</small></a><a href="assets/valley_figure.png" download>Two-step valley<small>PNG ↓</small></a><a href="assets/hidden_direction_ablation.png" download>500 probes<small>PNG ↓</small></a><a href="assets/sgd_long_crossover.png" download>Deep chain<small>PNG ↓</small></a><a href="assets/qwen_long_crossover.png" download>Qwen2 continuation<small>PNG ↓</small></a><a href="assets/qwen_plateau_switch.png" download>Seven checkpoints<small>PNG ↓</small></a><a href="assets/moonlight_4b_40k_step_and_time.png" download>4B training<small>PNG ↓</small></a><a href="assets/s-valley-paper-warm-walls.gif" download>Original animation<small>GIF ↓</small></a></div></div></section>
+    <section id="bibtex"><div class="container">
+        <span class="section-tag">Scope and citation</span>
+        <h2>What the results establish</h2>
         <div class="scope-grid">
           <div class="scope-card">
             <h4>Theory vs. Full Training Dynamics</h4>
             <p>
-              Theorem 1 analyzes single-step, single-layer, first-order output descent with paired batch gradients and input second moments, while multi-step transverse cancellation is proved analytically on 2D valleys (Propositions 1&ndash;2). Extending the exact guarantee to coupled multi-layer trajectories with momentum and mini-batch noise remains open.
+              Theorem 1 analyzes single-step, single-layer, first-order output descent with paired batch gradients and input second moments, while Propositions 1 and 2 compare actual two-step loss in two valleys. Extending the exact guarantee to coupled multi-layer trajectories with momentum and mini-batch noise remains open.
             </p>
           </div>
           <div class="scope-card">
             <h4>Controlled Validation vs. Production Scaling</h4>
             <p>
-              The 1.34B and 4B experiments isolate optimization dynamics at matched update RMS (4,096 tokens/update; 81.92M tokens at 4B; zero hidden momentum in 1.34B continuations) rather than sweeping per-optimizer learning rates at Chinchilla token budgets. Storing dense $n\times n$ input second moments also adds $O(n^2)$ optimizer state per unique input group and 1.17&ndash;1.26&times; step time.
+              Reported language-model comparisons measure training loss on the specified runs. Equal parameter step lengths can produce different output motion and different computational costs. Dense input moments require $O(n^2)$ storage per distinct input group of width $n$.
             </p>
           </div>
         </div>
@@ -823,11 +862,15 @@ optimizer.<span class="fn">step</span>()</pre>
             <span>bibtex</span>
             <button type="button" class="copy-btn" data-copy-target="code-bibtex">Copy</button>
           </div>
-          <pre id="code-bibtex">@article{zhang2026outputspace,
-  title   = {The Nature of Optimization in Deep Learning: Output-Space Descent Shaping},
-  author  = {Zhang, Yiheng and Zhao, Kaiyan and Wang, Yiming and U, Leong Hou},
-  year    = {2026},
-  url     = {https://github.com/YihengZhang-dwbh/Fast-YHO}
+          <pre id="code-bibtex">@misc{zhang2026natureoptimizationdeeplearning,
+  title         = {The Nature of Optimization in Deep Learning},
+  author        = {Yiheng Zhang and Kaiyan Zhao and Yiming Wang and Leong Hou U},
+  year          = {2026},
+  eprint        = {2612.12284},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  doi           = {10.48550/arXiv.2612.12284},
+  url           = {https://arxiv.org/abs/2612.12284}
 }</pre>
         </div>
       </div>
@@ -846,7 +889,9 @@ optimizer.<span class="fn">step</span>()</pre>
     </div>
   </footer>
 
+  <script src="assets/trajectories.js"></script>
   <script src="svalley3d.js"></script>
-  <script src="app.js?v=floor-scores"></script>
+  <script src="companion.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
