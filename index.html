@@ -37,11 +37,11 @@
   <link rel="preload" href="assets/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/katex/katex.min.css">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="companion.css">
+  <link rel="stylesheet" href="companion.css?v=light">
   <script defer src="assets/katex/katex.min.js"></script>
   <script defer src="assets/katex/auto-render.min.js"></script>
 </head>
-<body class="iris">
+<body>
   <div class="canyon-bar" aria-hidden="true"></div>
 
   <nav class="site-nav" aria-label="Primary">
@@ -73,10 +73,6 @@
         <img id="cover-art" src="assets/cover-light.svg" fetchpriority="high" width="1200" height="630" alt="Why Muon Works, and What Comes After It. Starting together, SGD, Muon and Exact YHO reach different positions after 1,960 equal-length steps.">
       </a>
       <div class="poster-tools">
-        <div class="editions" role="group" aria-label="Choose a cover">
-          <button type="button" aria-pressed="true" data-cover="assets/cover-light.svg"><img src="assets/cover-light.svg" width="52" height="27" alt="">Light</button>
-          <button type="button" aria-pressed="false" data-cover="assets/cover.svg"><img src="assets/cover.svg" width="52" height="27" alt="">Dark</button>
-        </div>
         <div class="story-links">
           <a href="#valley" class="jump">Explore the valley ↓</a>
           <a href="#thesis" class="jump story-link">Read the 10-minute story ↓</a>
@@ -837,7 +833,7 @@ optimizer.<span class="fn">step</span>()</pre>
         <button class="cam-btn" data-channel="zhihu">Zhihu</button>
         <button class="cam-btn" data-channel="email">Email</button>
       </div>
-      <div class="downloads"><a href="assets/valley.mp4" download>S-valley · All five<small>MP4 ↓</small></a><a href="assets/sgd-muon.mp4" download>SGD vs Muon<small>MP4 ↓</small></a><a href="assets/muon-yho.mp4" download>Muon vs Exact YHO<small>MP4 ↓</small></a><a href="assets/overview.png" download>The core idea<small>PNG ↓</small></a><a href="assets/cover.svg" download>Website cover · Dark<small>SVG ↓</small></a><a href="assets/cover-light.svg" download>Website cover · Light<small>SVG ↓</small></a><a href="assets/preview.png" download>Social preview · Dark<small>PNG ↓</small></a><a href="assets/preview-light.png" download>Social preview · Light<small>PNG ↓</small></a><a href="assets/valley_figure.png" download>Two-step valley<small>PNG ↓</small></a><a href="assets/hidden_direction_ablation.png" download>500 probes<small>PNG ↓</small></a><a href="assets/sgd_long_crossover.png" download>Deep chain<small>PNG ↓</small></a><a href="assets/qwen_long_crossover.png" download>Qwen2 continuation<small>PNG ↓</small></a><a href="assets/qwen_plateau_switch.png" download>Seven checkpoints<small>PNG ↓</small></a><a href="assets/moonlight_4b_40k_step_and_time.png" download>4B training<small>PNG ↓</small></a><a href="assets/s-valley-paper-warm-walls.gif" download>Original animation<small>GIF ↓</small></a></div></div></section>
+      <div class="downloads"><a href="assets/valley.mp4" download>S-valley · All five<small>MP4 ↓</small></a><a href="assets/sgd-muon.mp4" download>SGD vs Muon<small>MP4 ↓</small></a><a href="assets/muon-yho.mp4" download>Muon vs Exact YHO<small>MP4 ↓</small></a><a href="assets/overview.png" download>The core idea<small>PNG ↓</small></a><a href="assets/cover-light.svg" download>Website cover<small>SVG ↓</small></a><a href="assets/preview-light.png" download>Social preview<small>PNG ↓</small></a><a href="assets/valley_figure.png" download>Two-step valley<small>PNG ↓</small></a><a href="assets/hidden_direction_ablation.png" download>500 probes<small>PNG ↓</small></a><a href="assets/sgd_long_crossover.png" download>Deep chain<small>PNG ↓</small></a><a href="assets/qwen_long_crossover.png" download>Qwen2 continuation<small>PNG ↓</small></a><a href="assets/qwen_plateau_switch.png" download>Seven checkpoints<small>PNG ↓</small></a><a href="assets/moonlight_4b_40k_step_and_time.png" download>4B training<small>PNG ↓</small></a><a href="assets/s-valley-paper-warm-walls.gif" download>Original animation<small>GIF ↓</small></a></div></div></section>
     <section id="bibtex"><div class="container">
         <span class="section-tag">Scope and citation</span>
         <h2>What the results establish</h2>
@@ -891,7 +887,7 @@ optimizer.<span class="fn">step</span>()</pre>
 
   <script src="assets/trajectories.js"></script>
   <script src="svalley3d.js"></script>
-  <script src="companion.js"></script>
+  <script src="companion.js?v=light"></script>
   <script src="app.js"></script>
 </body>
 </html>

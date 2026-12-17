@@ -15,17 +15,6 @@
   document.getElementById('try-rotating').onclick=()=>{
     document.querySelector('[data-canyon-preset="prop2"]').click();
   };
-  const editions=document.querySelectorAll('[data-cover]');
-  function setCover(button) {
-    document.getElementById('cover-art').src=button.dataset.cover;
-    document.getElementById('cover').href=button.dataset.cover;
-    editions.forEach(b=>b.setAttribute('aria-pressed',String(button===b)));
-    const light=button.dataset.cover.includes('light');
-    document.body.classList.toggle('iris',light);
-    document.querySelector('.nav-brand img').src=light?'assets/icon-light.svg':'assets/icon.svg';
-  }
-  editions.forEach(b=>b.onclick=()=>setCover(b));
-  if (new URLSearchParams(location.search).get('cover')==='dark') setCover(editions[1]);
   const panels = Array.from(document.querySelectorAll('details.outcome'));
   const toggle = document.querySelector('#reveal-all');
   function updateLabel() {

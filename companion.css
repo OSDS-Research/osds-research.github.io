@@ -216,21 +216,16 @@ main section{padding-block:3.35rem}
   #valley-data th{white-space:normal;line-height:1.25}
   #valley-data.split :is(th,td){padding:.42rem .18rem;font-size:clamp(.59rem,2.79vw,.75rem)}
 }
-/* Use the selected research cover as the masthead. */
+/* Use the research cover as the masthead. */
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.canyon-bar{background:linear-gradient(90deg,#f6823c,#fbc495 30%,#15181d);height:3px}
-.iris .canyon-bar{background:linear-gradient(90deg,#4432c6,#aba8fa,#f7f7ff)}
+.canyon-bar{background:linear-gradient(90deg,#4432c6,#aba8fa,#f7f7ff);height:3px}
 .hero{background:none;padding-top:1.3rem}
 .intro{max-width:var(--wide-width)}
 .poster{display:block;overflow:hidden;border-radius:16px}
 .poster img{width:100%;height:auto;display:block}
-.poster-tools,.editions,.editions button{display:flex;align-items:center}
-.poster-tools{justify-content:space-between;margin:.8rem 0 1.2rem}
-.editions{gap:.34rem}
-.editions button,.jump{color:#243f50;font:600 .85rem Inter,sans-serif;cursor:pointer;text-decoration:none}
-.editions button{gap:.5rem;padding:.25rem .65rem .25rem .25rem;border:1px solid transparent;background:transparent;border-radius:7px}
-.editions button[aria-pressed="true"]{border-color:#9daeb8;background:white}
-.editions img{border-radius:4px;box-shadow:0 0 0 1px #20223012}
+.poster-tools{display:flex;justify-content:center;margin:.8rem 0 1.2rem}
+.poster-tools .story-links{justify-content:center}
+.jump{color:#243f50;font:600 .85rem Inter,sans-serif;cursor:pointer;text-decoration:none}
 .jump:hover,#inspect-arrival:hover{text-decoration:underline}
 .intro .paperline{margin-bottom:.38rem}
 .intro .authors{margin-bottom:1.3rem}
@@ -243,9 +238,7 @@ main section{padding-block:3.35rem}
   .hero{padding-top:.76rem}
   .poster{border-radius:10px}
   .poster-tools{margin:.56rem 0 .88rem}
-  .editions button,.jump{font-size:.74rem}
-  .editions button{gap:.31rem;padding:.22rem .38rem .22rem .2rem}
-  .editions img{width:38px;height:20px}
+  .jump{font-size:.74rem}
   .rule-toggle-row{padding:.6rem .4rem .2rem;gap:.15rem;justify-content:center}
   .rule-pill{font-size:.63rem;gap:.2rem;padding:.21rem .28rem}
   .rule-pill .legend-swatch{width:6px;height:6px}
@@ -257,8 +250,7 @@ main section{padding-block:3.35rem}
   #valley-data.split td:first-child{white-space:normal}
 }
 @media(max-width:370px){
-  .editions img{width:28px;height:15px}
-  .editions button,.jump{font-size:.68rem}
+  .jump{font-size:.68rem}
 }
 
 /* Reading path and the two short comparisons */
@@ -300,8 +292,6 @@ main section{padding-block:3.35rem}
   .nav-inner{gap:.8rem}
   .story-links{gap:.5rem}
   .story-link,.trial-btn{padding:.66rem .7rem;font-size:.76rem}
-  .editions button{gap:.23rem}
-  .editions img{width:32px;height:17px}
   .milestones{font-size:.81rem;gap:.84rem}
   .milestones strong,.big-result{font-size:1.78rem}
   .milestones div+div{padding-left:.8rem}
@@ -312,13 +302,8 @@ main section{padding-block:3.35rem}
   .trial-readings{font-size:.8rem;gap:.12rem .9rem}
   #sylvester-widget .lab-body{padding:.8rem}
 }
-@media(max-width:540px){
-  .story-links .jump:not(.story-link){display:none}
-}
 @media(max-width:385px){
   .permanent a:last-child{display:none}
   .story-link{padding:.64rem .48rem;font-size:.7rem}
   .cancellation{font-size:.75rem}
-  .editions button{font-size:.65rem}
-  .editions img{width:25px;height:14px}
 }
