@@ -657,7 +657,8 @@
           <details class="outcome">
             <summary>Reveal the result</summary>
             <h4>A displacement lead at least 5,249 steps before the crossover.</h4>
-            <p>In a 1.34B Qwen2 continuation from step 4,900, frozen $\epsilon=.001$ had moved 13.7% farther than frozen $.025$ by step 16,900. Its sustained trailing 500-step loss lead began at 22,149, <strong>at least 5,249 steps later</strong>. The refreshed branch split from frozen $.001$ at 16,900.</p>
+            <p>For both the long continuation and the seven checkpoint comparisons, we sampled sequences uniformly with replacement from <a href="https://huggingface.co/datasets/Elriggs/openwebtext-100k">OpenWebText-100K</a>. Within each comparison, all runs saw the same batches in the same order.</p>
+            <p>Starting from step 4,900, frozen $\epsilon=.001$ had moved 13.7% farther than frozen $.025$ by step 16,900. Its sustained trailing 500-step loss lead began at 22,149, <strong>at least 5,249 steps later</strong>. The refreshed branch split from frozen $.001$ at 16,900.</p>
 <a href="assets/qwen_long_crossover.png"><img src="assets/qwen_long_crossover.png" loading="lazy" alt="Qwen2 loss and net parameter displacement up to step 28,900"></a><h4>Seven checkpoints from one Muon run</h4><p>We switched from Muon to Fast YHO at seven checkpoints of one 1.34B Qwen2 run. With zero hidden momentum, the same batches, frozen input factors and hidden update RMS 0.0005, all five tested $\epsilon$ values improved tail training loss at all seven checkpoints. At $.025$ the last 500 updates averaged 0.050 to 0.061 nats lower than Muon. The 24,000-update continuation from step 4,900 ended 0.174 to 0.212 nats lower across the three Fast YHO arms.</p>
       <a href="assets/qwen_plateau_switch.png"><img loading="lazy" src="assets/qwen_plateau_switch.png" alt="Seven checkpoint comparisons of Muon and Fast YHO."></a><details><summary>See all seven Qwen2 checkpoint pairs</summary>
         <!-- Table 2 reproduction -->
@@ -735,10 +736,16 @@
           <details class="outcome">
             <summary>Reveal the result</summary>
             <h4>Behind for the first 500 updates on average. Ahead from step 1,747.</h4>
-            <p>Muon and Fast YHO started from identical weights and processed 327.68M OpenWebText tokens each. Both used Nesterov momentum 0.95, weight decay 0.1 and direction RMS 0.2 before learning-rate scaling. Fast YHO used $\epsilon=.025$, input EMA 0.98 and a 64-step refresh.</p>
-        <p><strong>Equal updates.</strong> Fast YHO trailed by 0.1506 over the first 500 steps, then led on every trailing 500-step training window from <strong>1,747 through 40,000</strong>. At step 20,000 the cosine schedule reached zero. Both runs resumed from their own states and ramped to 0.0001 over 100 steps, then held that rate fixed. Final training cross-entropy averaged <strong>1.9539 vs 2.2837</strong>.</p>
-        <p><strong>Equal training-step time.</strong> In these runs, Fast YHO took a sustained lead at 16.73 hours. When Muon finished at 39.98 hours, Fast YHO had completed 35,484 steps and led by 0.1594 in training cross-entropy (2.1243 vs 2.2837). Fast YHO completed 40,000 steps in 45.11 hours.</p>
-        <a href="assets/moonlight_4b_40k_step_and_time.png"><img loading="lazy" src="assets/moonlight_4b_40k_step_and_time.png" alt="4B training loss by update and loss gap by cumulative training time"></a>
+            <p>We trained a 3.98B decoder with Muon and Fast YHO from identical weights. Both runs followed the same sequence of batches sampled with replacement from <a href="https://huggingface.co/datasets/Elriggs/openwebtext-100k">OpenWebText-100K</a>. Each run processed 327.68 million tokens over 40,000 updates.</p>
+            <p>Both used Nesterov momentum 0.95, decoupled weight decay 0.1 and direction RMS 0.2 before learning-rate scaling. Fast YHO used $\epsilon=.025$, input EMA 0.98 and a 64-step refresh.</p>
+            <p><strong>Equal updates.</strong> Fast YHO trailed by 0.1506 over the first 500 steps, then led on every trailing 500-step training window from <strong>1,747 through 40,000</strong>. At step 20,000 the cosine schedule reached zero. Both runs resumed from their own states and ramped to 0.0001 over 100 steps, then held that rate fixed. Over the final 500 updates, training cross-entropy averaged <strong>1.9539 for Fast YHO and 2.2837 for Muon</strong>.</p>
+            <p><strong>Equal training-step time.</strong> Fast YHO took a sustained lead at 16.73 hours. At 39.98 hours, Muon had finished all 40,000 updates. Fast YHO had completed 35,484 updates (290.68 million tokens) and led by <strong>0.1594</strong> in trailing 500-step training cross-entropy (2.1243 vs 2.2837). Fast YHO completed 40,000 updates in 45.11 hours.</p>
+            <a href="assets/moonlight_4b_40k_step_and_time.png"><img loading="lazy" src="assets/moonlight_4b_40k_step_and_time.png" alt="4B training cross-entropy over 40,000 updates, a close-up of the crossover at step 1,747, and the loss gap at equal cumulative training-step time. Fast YHO stays ahead from 16.73 hours onward."></a>
+            <details class="math-note" id="training-data">
+              <summary>Training data and sampling</summary>
+              <p>We used 212,596 training sequences of 512 tokens each from <a href="https://huggingface.co/datasets/Elriggs/openwebtext-100k">OpenWebText-100K</a>. Each update draws 16 sequences uniformly with replacement. Over 40,000 updates, each run processes 327.68 million tokens, about 3.01 times the size of the training set.</p>
+              <p>Replaying the sampler with the original seeds yielded 202,196 distinct sequence indices across 640,000 draws. Both optimizers followed the same batch sequence, so we could compare how efficiently they reduced training loss on a fixed corpus.</p>
+            </details>
           </details>
         </article>
         <article id="geometry" class="evidence">
@@ -749,7 +756,7 @@
             <summary>Reveal the result</summary>
             <h4>The gain disappears under permutation.</h4>
             <div class="milestones"><div><strong>−0.01504</strong>Fast YHO loss relative to Muon</div><div><strong>+0.01140</strong>Shuffled YHO loss relative to Muon</div></div>
-            <p>Starting at the same 20,000-step Muon checkpoint, we ran 5,000 matched updates. Shuffled YHO applied one fixed permutation per input group to its own evolving metric. Inputs and gradient coordinates kept their original order.</p>
+            <p>All three branches started from the same Muon checkpoint saved after 20,000 updates in the 4B experiment on <a href="https://huggingface.co/datasets/Elriggs/openwebtext-100k">OpenWebText-100K</a>. We compared the next 5,000 updates using the same batches, learning rates and update RMS. Shuffled YHO applied one fixed permutation per input group to its own evolving metric. Inputs and gradient coordinates kept their original order.</p>
             <div class="table-scroll"><table><thead><tr><th>Update</th><th>Last 500 steps · Loss</th><th>Net distance in W</th></tr></thead><tbody>
               <tr><td>Muon</td><td>3.01311</td><td>701.72</td></tr>
               <tr><td>Shuffled YHO</td><td>3.02451</td><td>704.30</td></tr>
